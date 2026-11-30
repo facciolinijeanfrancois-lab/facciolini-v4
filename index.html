@@ -495,8 +495,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
     <div class="stat"><div class="stat-label">Conso r&#xe9;elle</div><div class="stat-val" id="f-carb-co">&#x2014;</div></div>
   </div>
   <div id="carb-list"></div>
-  <div class="sec"><span class="sec-title">Frais exceptionnels</span><button class="btn btn-gold btn-sm" onclick="openFraisModal(null)">+ Ajouter</button></div>
-  <div class="alert alert-blue" style="font-size:0.78rem">Pneus, contr&#xf4;le technique, entretien, lavage... Tous d&#xe9;ductibles et inclus dans le co&#xfb;t de revient.</div>
+  <div class="sec"><span class="sec-title">Frais exceptionnels</span><span style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="openFraisModal(null,'parking-zav')">&#x1f17f;&#xfe0f; Recharge parking</button><button class="btn btn-gold btn-sm" onclick="openFraisModal(null)">+ Ajouter</button></span></div>
+  <div class="alert alert-blue" style="font-size:0.78rem">Pneus, contr&#xf4;le technique, entretien, lavage, recharges de la carte parking... Tous d&#xe9;ductibles et inclus dans le co&#xfb;t de revient.</div>
   <div id="frais-list"></div>
   <div class="km-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-size:0.8rem;font-weight:700;color:var(--blue2)">&#x1f4cd; Km r&#xe9;els &#x2014; calcul&#xe9;s depuis les pleins</span><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-xs" onclick="openKmModal(0)">&#x1f697; <span class="veh-nom-0">Seat Leon</span></button><button class="btn btn-ghost btn-xs" onclick="openKmModal(1)">&#x1f690; <span class="veh-nom-1">Talento</span></button></div></div>
@@ -569,6 +569,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="rg-corps">
   <div class="stitle">Mon profil</div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label">Adresse maison</div><div class="sitem-sub" id="p-home">Rue Saint-Eloi 173, Carni&#xe8;res</div></div><button class="btn btn-outline btn-sm" onclick="openModal('m-home')">Modifier</button></div>
+  <div class="sitem"><div class="sitem-left"><div class="sitem-label">&#x1f517; Courses encha&#xee;n&#xe9;es</div><div class="sitem-sub" id="p-ench-sub">Je te demande si moins de 3 h entre d&#xe9;pose et reprise</div></div><button class="btn btn-outline btn-sm" onclick="openEnchReglage()">R&#xe9;gler</button></div>
   <div class="stitle">V&#xe9;hicules</div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label" id="p-v1-name">&#x1f697; <span class="veh-nom-0">Seat Leon</span></div><div class="sitem-sub" id="p-v1-sub"></div></div><button class="btn btn-outline btn-sm" onclick="openVehicleModal(0)">Modifier</button></div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label" id="p-v2-name">&#x1f690; <span class="veh-nom-1">Talento</span></div><div class="sitem-sub" id="p-v2-sub"></div></div><button class="btn btn-outline btn-sm" onclick="openVehicleModal(1)">Modifier</button></div>
@@ -1115,6 +1116,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
     <div class="chip" onclick="selectChip(this,'frais-type','controle')">&#x1f4cb; Contr&#xf4;le tech.</div>
     <div class="chip" onclick="selectChip(this,'frais-type','assurance')">&#x1f6e1; Assurance</div>
     <div class="chip" onclick="selectChip(this,'frais-type','lavage')">&#x1f6bf; Lavage</div>
+    <div class="chip" onclick="selectChip(this,'frais-type','parking')">&#x1f17f;&#xfe0f; Parking</div>
     <div class="chip" onclick="selectChip(this,'frais-type','autre')">Autre</div>
   </div>
   <input type="hidden" id="frais-type" value="entretien">
@@ -1218,6 +1220,7 @@ let db={reservations:[],clients:[],carburant:[],charges:[],kmReels:[],frais:[],e
 let curMonth=new Date().getMonth(),curYear=new Date().getFullYear(),curStep=1,resFilter='avenir',carbFilter='tous',payFilter='tous',clientSort='alpha',partnerHistFilter='tous';
 let acTimers={},acC={},calcTimers={};
 function save(){
+  try{if(typeof enchVerifier==='function')enchVerifier();}catch(e){console.error('enchainements:',e);}
   try{
     const data=JSON.stringify(db);
     // Vérif taille (localStorage ~5MB)
@@ -1472,11 +1475,11 @@ function completerKmAuto(r){
   const dep=coordsLieu(r.depart,r,r.depLat,r.depLon),arr=coordsLieu(r.arrivee,r,r.arrLat,r.arrLon);
   const auto=Array.isArray(r.kmAuto)?r.kmAuto.slice():[];
   const set=(k,v)=>{if(v>0){r[k]=v;if(!auto.includes(k))auto.push(k);}};
-  if(n(r.kmPickup)===0&&dep)set('kmPickup',kmRoute(H,dep));
+  if(n(r.kmPickup)===0&&dep&&!(typeof enchLien==='function'&&enchLien(r,'A<')))set('kmPickup',kmRoute(H,dep));
   if(n(r.kmVideAller)===0&&(r.kmVideAllerType||'maison')==='maison'&&arr&&r.type!=='ar-jour')set('kmVideAller',kmRoute(arr,H));
   if(r.type==='ar-diff'){
     const dR=coordsLieu(r.departRetour||r.arrivee,r,r.depRetLat,r.depRetLon),aR=coordsLieu(r.arriveeRetour||r.depart,r,r.arrRetLat,r.arrRetLon);
-    if(n(r.kmPickupRetour)===0&&dR)set('kmPickupRetour',kmRoute(H,dR));
+    if(n(r.kmPickupRetour)===0&&dR&&!(typeof enchLien==='function'&&enchLien(r,'R<')))set('kmPickupRetour',kmRoute(H,dR));
     if(n(r.kmVideRetour)===0&&(r.kmVideRetourType||'maison')==='maison'&&aR)set('kmVideRetour',kmRoute(aR,H));
   }else if(r.type==='ar-jour'){
     if(n(r.kmVideRetour)===0&&(r.kmVideRetourType||'maison')==='maison'&&dep)set('kmVideRetour',kmRoute(dep,H));
@@ -1841,8 +1844,8 @@ function renderDash(){
   const alerts=[];const today2=new Date();
   const todayRes=db.reservations.filter(r=>r.statut!=='annule'&&new Date(r.dateAller).toDateString()===today2.toDateString());
   if(false&&todayRes.length>0){const tg=todayRes.reduce((s,r)=>s+(confTrajet(r)?getEncaisseAller(r):prixMoi(r)),0);alerts.push(`<div class="alert alert-green" style="flex-direction:column;align-items:stretch"><div style="font-weight:700;margin-bottom:4px">📅 Aujourd&#x27;hui : ${todayRes.length} course${todayRes.length>1?'s':''} · ${fmt(tg)}</div>${todayRes.sort((a,b)=>(a.heure||'').localeCompare(b.heure||'')).map(r=>`<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.07);font-size:0.8rem">→ <b>${r.heure||'?'}</b> · ${r.clientNom||'Client'} · <span style="color:var(--green2)">${fmt(r.prix)}</span>${estConfiee(r)?' <span class="badge badge-gold">🤝 '+escH(r.confieA)+(confTrajet(r)?' ('+confTrajet(r)+')':'')+'</span>':''}${r.clientTel?' <a href="tel:'+escH(r.clientTel)+'" style="color:var(--blue2)">📞</a>':''}</div>`).join('')}</div>`);}
-  const vmts=db.reservations.filter(aVirementEnAttente);
-  if(vmts.length)alerts.push('<div class="alert alert-red">🏦 '+vmts.length+' virement'+(vmts.length>1?'s':'')+' en attente !</div>');
+  const vmts=db.reservations.filter(aVirementEnAttente),vmtsDus=db.reservations.filter(aVirementDu);
+  if(vmtsDus.length)alerts.push('<div class="alert alert-red" style="cursor:pointer" onclick="goVirements()">🏦 '+vmtsDus.length+' virement'+(vmtsDus.length>1?'s':'')+' pas encore reçu'+(vmtsDus.length>1?'s':'')+' — Voir &#x203a;</div>');
   if(kmReel===null)alerts.push('<div class="alert alert-blue" style="cursor:pointer" onclick="openKmModal()">📍 Relevé compteur non saisi pour '+MOIS[curMonth]+' — Cliquez ici</div>');
   const inasti=getInastiAlerte();
   if(inasti)alerts.push('<div class="alert alert-purple">💼 INASTI '+inasti.label+' — Due avant le '+inasti.date+' (dans '+inasti.diff+'j)</div>');
@@ -1873,7 +1876,7 @@ function renderDash(){
   if(hasAct&&psEl)psEl.innerHTML='<div class="card"><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">🤝 Soldes partenaires</div>'+db.partners.map(p=>{const s=soldes[p.nom]||{commissionsDues:0,aFacturer:0};if(!s.commissionsDues&&!s.aFacturer)return'';return'<div class="dr"><span class="dr-label">'+escH(p.nom)+'</span><div style="text-align:right">'+(s.commissionsDues>0?'<div style="font-size:0.73rem;color:var(--red2);font-weight:600">À reverser : '+fmt(s.commissionsDues)+'</div>':'')+(s.aFacturer>0?'<div style="font-size:0.73rem;color:var(--green2);font-weight:600">À facturer : '+fmt(s.aFacturer)+'</div>':'')+'</div></div>';}).join('')+'</div>';
   else if(psEl)psEl.innerHTML='';
   const vmtsEl=g('d-virements');
-  if(vmtsEl)vmtsEl.innerHTML=vmts.length?'<div class="card"><div style="font-size:0.65rem;color:var(--red2);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Virements en attente</div>'+vmts.map(r=>'<div class="dr"><span class="dr-label">'+escH(r.clientNom)+' · '+new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+'</span><div style="display:flex;align-items:center;gap:8px"><span class="dr-val c-gold">'+fmt(r.prix)+'</span><button class="btn btn-green btn-xs" data-id="'+r.id+'" onclick="markVmt(this.dataset.id)">✓ Reçu</button></div></div>').join('')+'</div>':'';
+  if(vmtsEl)vmtsEl.innerHTML=vmts.length?'<div class="card"><div style="font-size:0.65rem;color:var(--red2);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Virements en attente</div>'+vmts.map(r=>'<div class="dr"><span class="dr-label">'+escH(r.clientNom)+' · '+new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+(aVirementDu(r)?'':' · à venir')+'</span><div style="display:flex;align-items:center;gap:8px"><span class="dr-val c-gold">'+fmt(vmtAttenteParts(r).reduce((s,p)=>s+p.montant,0))+'</span><button class="btn btn-green btn-xs" data-id="'+r.id+'" onclick="markVmt(this.dataset.id)">✓ Reçu</button></div></div>').join('')+'</div>':'';
   const now2=new Date();now2.setHours(0,0,0,0);
   const sAV=db.reservations.filter(r=>{if(r.type!=='ar-diff'||!r.dateRetour)return false;const dr=new Date(r.dateRetour);dr.setHours(0,0,0,0);return dr>=now2&&getEncaisseRetour(r)>0;}).sort((a,b)=>new Date(a.dateRetour)-new Date(b.dateRetour)).slice(0,4);
   const sEl=g('d-soldes');
@@ -1933,8 +1936,9 @@ function renderRes(){
     if(r.vol)html+='<span class="badge badge-gold">✈ '+escH(r.vol)+'</span>';
     if(r.volRetour)html+='<span class="badge badge-blue">✈ '+escH(r.volRetour)+' (ret.)</span>';
     if(aVirementEnAttente(r))html+='<span class="badge badge-red">💸 ⏳</span>';
-    if(r.paiement==='aconfirmer'&&courseCommencee(r))html+='<span class="badge badge-orange">⏳ paiement ?</span>';
+    if(legAPayer(r)&&legCommencee(r))html+='<span class="badge badge-orange">⏳ paiement'+(legAPayer(r)==='retour'?' retour':'')+' ?</span>';
     {var _g=groupeCourse(r);if(_g.length>1)html+='<span class="badge badge-blue" title="Groupe sur plusieurs véhicules">🚐 '+(_g.indexOf(r)+1)+'/'+_g.length+'</span>';}
+    try{if(enchActif(r))html+='<span class="badge badge-green" title="Course enchaînée : pas de retour à la maison entre les deux">🔗 enchaînée</span>';}catch(e){}
     if(estConfiee(r))html+='<span class="badge badge-gold" title="Course confiée">🤝 '+escH(r.confieA)+(confTrajet(r)?' ('+confTrajet(r)+')':'')+'</span>';
     if(r.rappelJ7Envoye)html+='<span class="badge badge-gray" title="Rappel J-7 envoyé le '+new Date(r.rappelJ7Envoye).toLocaleDateString('fr-BE')+'">📨 J-7</span>';
     if(r.rappelEnvoye)html+='<span class="badge badge-gray" title="Rappel envoyé le '+new Date(r.rappelEnvoye).toLocaleDateString('fr-BE')+'">✉️ Rappelé</span>';
@@ -2067,7 +2071,7 @@ function renderFin(){
     if(!cSort.length){cl.innerHTML='<div class="empty" style="padding:20px"><div class="empty-text">Aucun plein ce mois</div></div>';}
     else{var chtml='';cSort.forEach(function(cv){var vdet=isNaN(parseInt(cv.vehicule))?parseFloat(cv.km||0)>70000?1:0:parseInt(cv.vehicule);var vnom=vdet===1?'🚐':'🚗';chtml+='<div class="frais-item"><div><div style="font-weight:600">'+vnom+' '+new Date(cv.date).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+(cv.station?' · '+cv.station:'')+'</div><div style="font-size:0.73rem;color:var(--text3)">'+(cv.litres||'?')+' L · '+(cv.km?cv.km+' km':'')+'</div></div><div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;color:var(--orange2)">'+fmt(cv.prix)+'</span><button class="btn btn-red btn-xs" onclick="delCarb(\''+cv.id+'\')">✕</button></div></div>';});cl.innerHTML=chtml;}
   }
-  const fi2={entretien:'🔧',pneus:'🛞',controle:'📋',assurance:'🛡',lavage:'🚿',accessoires:'🧴',autre:'📦'};
+  const fi2={entretien:'🔧',pneus:'🛞',controle:'📋',assurance:'🛡',lavage:'🚿',parking:'🅿️',accessoires:'🧴',autre:'📦'};
   const fS=[].concat(frais).sort(function(a,b){return new Date(b.date)-new Date(a.date);});
   const fl=g('frais-list');
   if(fl){
@@ -2746,28 +2750,71 @@ function toggleVmt(){const p=g('r-paiement').value;const vs=g('r-vmt-section');i
 function payParts(r){
   const prix=parseFloat(r.prix||0)||0,p=r.paiement||'cash';
   if(p==='mixte'&&r.paiementDetail){const d=r.paiementDetail,o={};['cash','virement','carte'].forEach(k=>{const v=parseFloat(d[k]||0)||0;if(v>0)o[k]=v;});return o;}
+  if(estSplit(r)){const m=montantsAR(r),o={};o[p]=(o[p]||0)+m.aller;o[r.paiementRetour]=(o[r.paiementRetour]||0)+m.retour;return o;}
   const o={};o[p==='mixte'?'cash':p]=prix;return o;
 }
+function p0(x){return x||'cash';}
 function payPartsLabel(r){
-  const L={cash:'💵',virement:'🏦',carte:'💳'};const pp=payParts(r);
+  const L={cash:'💵',virement:'🏦',carte:'💳',aconfirmer:'⏳',prepaye:'🤝'};const pp=payParts(r);
+  if(estSplit(r)){const m=montantsAR(r);return 'Aller '+(L[p0(r.paiement)]||'')+' '+fmt(m.aller)+' · Retour '+(L[p0(r.paiementRetour)]||'')+' '+fmt(m.retour);}
   return '🔀 Mixte : '+Object.keys(pp).map(k=>L[k]+' '+fmt(pp[k])).join(' + ');
 }
 // "Sur mon compte" = carte + virement / QR (tout ce qui arrive sur le compte bancaire)
 function grpPay(k){return (k==='carte'||k==='virement')?'compte':k;}
-function payMatch(r,f){var p=r.paiement||'cash';if(f==='compte')return p==='mixte'?((payParts(r).carte||0)+(payParts(r).virement||0))>0:(p==='carte'||p==='virement'||p==='prepaye'||r.partnerType==='prepaye');return p===f||(p==='mixte'&&(payParts(r)[f]||0)>0);}
+function payMatch(r,f){var p=r.paiement||'cash';if(estSplit(r)){var pp=payParts(r);if(f==='compte')return (pp.carte||0)+(pp.virement||0)>0;return (pp[f]||0)>0;}if(f==='compte')return p==='mixte'?((payParts(r).carte||0)+(payParts(r).virement||0))>0:(p==='carte'||p==='virement'||p==='prepaye'||r.partnerType==='prepaye');return p===f||(p==='mixte'&&(payParts(r)[f]||0)>0);}
 function payStrict(r,f){var p=r.paiement||'cash';return f==='compte'?(p==='carte'||p==='virement'):p===f;}
-function aVirementEnAttente(r){if(r.vmtRecu||r.statut==='annule')return false;if(r.paiement==='virement')return true;return r.paiement==='mixte'&&(payParts(r).virement||0)>0;}
+/* ===== A/R À DATE DIFFÉRENTE : PAIEMENT SÉPARÉ ALLER / RETOUR (30/11/2026) =====
+   r.paiement = comment l'ALLER a été payé, r.paiementRetour = comment le RETOUR a été payé.
+   paiementRetour absent (anciennes courses) ou 'idem' = un seul paiement pour toute la course. */
+function estSplit(r){return !!r&&r.type==='ar-diff'&&!!r.paiementRetour&&r.paiementRetour!=='idem';}
+function montantsAR(r){var prix=Math.round((parseFloat(r.prix)||0)*100)/100,ac=parseFloat(r.acompte)||0;var a=ac>0?Math.min(ac,prix):Math.round(prix/2*100)/100;return {aller:a,retour:Math.round((prix-a)*100)/100,total:prix};}
+function debutRetour(r){if(!r||r.type!=='ar-diff'||!r.dateRetour)return null;var d=new Date(r.dateRetour+'T'+(r.heureRetour||'00:00'));return isNaN(d)?null:d;}
+function retourCommence(r){var d=debutRetour(r);return !!d&&d.getTime()<=Date.now();}
+/* Quel trajet attend son paiement : 'aller', 'retour' ou null */
+function legAPayer(r){if(!r)return null;if(r.paiement==='aconfirmer')return 'aller';if(estSplit(r)&&r.paiementRetour==='aconfirmer')return 'retour';return null;}
+/* A/R à date différente pas encore payé du tout : on encaisse l'aller seul (ou tout d'un coup) */
+function arSepare(r){return !!r&&r.type==='ar-diff'&&r.partnerType!=='prepaye'&&(legAPayer(r)==='retour'||(legAPayer(r)==='aller'&&(!r.paiementRetour||r.paiementRetour==='aconfirmer')));}
+function montantAPayer(r){var l=legAPayer(r);if(!l||r.type!=='ar-diff'||!arSepare(r))return parseFloat(r.prix)||0;var m=montantsAR(r);return l==='retour'?m.retour:m.aller;}
+function dateAPayer(r){return legAPayer(r)==='retour'?(r.dateRetour||''):(r.dateAller||'');}
+function heureAPayer(r){return legAPayer(r)==='retour'?(r.heureRetour||''):(r.heure||'');}
+function legCommencee(r){return legAPayer(r)==='retour'?retourCommence(r):courseCommencee(r);}
+/* Virements pas encore arrivés sur le compte, trajet par trajet */
+function vmtAttenteParts(r){
+  var out=[];if(!r||r.statut==='annule')return out;
+  if(estSplit(r)){var m=montantsAR(r);
+    if(r.paiement==='virement'&&!r.vmtRecu)out.push({leg:'aller',montant:m.aller,date:r.dateAller,fait:courseCommencee(r)});
+    if(r.paiementRetour==='virement'&&!r.vmtRecuRetour)out.push({leg:'retour',montant:m.retour,date:r.dateRetour,fait:retourCommence(r)});
+    return out;}
+  if(r.vmtRecu)return out;
+  if(r.paiement==='virement')out.push({leg:'tout',montant:parseFloat(r.prix)||0,date:r.dateAller,fait:courseCommencee(r)});
+  else if(r.paiement==='mixte'&&(payParts(r).virement||0)>0)out.push({leg:'tout',montant:payParts(r).virement,date:r.dateAller,fait:courseCommencee(r)});
+  return out;
+}
+function aVirementEnAttente(r){return vmtAttenteParts(r).length>0;}
+/* Seulement les courses déjà faites (une course à venir payée par virement n'est pas « en retard ») */
+function aVirementDu(r){return vmtAttenteParts(r).some(function(p){return p.fait;});}
+function listeVirements(){
+  var du=[],prevu=[];
+  (db.reservations||[]).forEach(function(r){vmtAttenteParts(r).forEach(function(p){(p.fait?du:prevu).push({r:r,leg:p.leg,montant:p.montant,date:p.date||''});});});
+  du.sort(function(a,b){return a.date.localeCompare(b.date);});prevu.sort(function(a,b){return a.date.localeCompare(b.date);});
+  return {du:du,prevu:prevu};
+}
+function goVirements(){try{showPage('encaisser');}catch(e){}setTimeout(function(){var e=g('enc-vmts');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},250);}
 /* ===== PAIEMENTS À CONFIRMER =====
    Une nouvelle course est « à confirmer » : une fois la course passée, on choisit en un geste comment le client a payé. */
 function debutCourse(r){const d=new Date((r.dateAller||'')+'T'+(r.heure||'00:00'));return isNaN(d)?null:d;}
 function courseCommencee(r){const d=debutCourse(r);return !!d&&d.getTime()<=Date.now();}
 const SEUIL_RENTA=0.50;
 function rentaKm(r){const km=getKmReels(r);if(!(km>0))return null;const comm=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return (prixHT(r)-comm-ppMoi(r))/km;}
-function getPaiementsAConfirmer(){return db.reservations.filter(r=>r.statut!=='annule'&&!(estConfieeTout(r)&&!confMien(r))&&(r.paiement==='aconfirmer')&&courseCommencee(r)).sort((a,b)=>(a.dateAller||'').localeCompare(b.dateAller||''));}
-function confirmerPaiement(id,mode){
+function getPaiementsAConfirmer(){return db.reservations.filter(r=>r.statut!=='annule'&&!(estConfieeTout(r)&&!confMien(r))&&!!legAPayer(r)&&legCommencee(r)).sort((a,b)=>dateAPayer(a).localeCompare(dateAPayer(b)));}
+function confirmerPaiement(id,mode,opt){
   const r=db.reservations.find(x=>x.id===id);if(!r)return;
   if(mode==='mixte'){editRes(id);setTimeout(()=>{const c=[...(g('r-paiement-chips')?.children||[])].find(x=>(x.getAttribute('onclick')||'').includes("'mixte'"));if(c)c.click();},150);return;}
-  r.paiement=mode;r.paiementDetail=null;if(mode==='virement')r.vmtRecu=true;r.encaisseLe=new Date().toISOString();
+  const _leg=legAPayer(r),_sep=arSepare(r);
+  if(_sep&&_leg==='retour'&&opt!=='tout'){r.paiementRetour=mode;if(mode==='virement')r.vmtRecuRetour=true;r.encaisseRetourLe=new Date().toISOString();}
+  else if(_sep&&_leg==='aller'&&opt!=='tout'){r.paiement=mode;r.paiementDetail=null;r.paiementRetour='aconfirmer';if(mode==='virement')r.vmtRecu=true;r.encaisseLe=new Date().toISOString();}
+  else if(_sep&&opt==='tout'){r.paiement=mode;r.paiementDetail=null;r.paiementRetour='idem';if(mode==='virement'){r.vmtRecu=true;}r.encaisseLe=new Date().toISOString();}
+  else{r.paiement=mode;r.paiementDetail=null;if(mode==='virement')r.vmtRecu=true;r.encaisseLe=new Date().toISOString();}
   save();renderAll();try{renderRes();}catch(e){}if(typeof showToast==='function')showToast('✓ Paiement enregistré');
 }
 function renderAConfirmer(cible){
@@ -2775,9 +2822,9 @@ function renderAConfirmer(cible){
   if(!L.length){el.innerHTML='';return;}
   let h='<div class="card" style="border:1.5px solid var(--orange2)"><div style="font-size:0.65rem;color:var(--orange2);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">⏳ Comment ont-ils payé ? ('+L.length+')</div>';
   L.slice(0,8).forEach(r=>{
-    const d=new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'});
-    h+='<div style="padding:7px 0;border-top:1px solid var(--border)"><div style="display:flex;justify-content:space-between;font-size:0.82rem"><span><b>'+escH(r.clientNom||'Client')+'</b> · '+d+'</span><b style="color:var(--gold)">'+fmt(r.prix)+'</b></div>';
-    h+='<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+[['cash','💵 Cash'],['virement','🏦 QR / virement'],['carte','💳 Carte'],['mixte','🔀 Mixte']].map(([k,l])=>'<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="confirmerPaiement(this.dataset.id,\''+k+'\')">'+l+'</button>').join('')+'</div></div>';
+    const d=new Date(dateAPayer(r)).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'}),_sp=arSepare(r);
+    h+='<div style="padding:7px 0;border-top:1px solid var(--border)"><div style="display:flex;justify-content:space-between;font-size:0.82rem"><span><b>'+escH(r.clientNom||'Client')+'</b> · '+d+(_sp?' · '+(legAPayer(r)==='retour'?'retour':'aller'):'')+'</span><b style="color:var(--gold)">'+fmt(montantAPayer(r))+'</b></div>';
+    h+='<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+[['cash','💵 Cash'],['virement','🏦 QR / virement'],['carte','💳 Carte']].concat(_sp?[]:[['mixte','🔀 Mixte']]).map(([k,l])=>'<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="confirmerPaiement(this.dataset.id,\''+k+'\')">'+l+'</button>').join('')+'</div>'+(_sp&&legAPayer(r)==='aller'?'<div style="font-size:0.72rem;color:var(--text3);margin-top:6px">Il a payé tout l\'A/R ('+fmt(montantsAR(r).total)+') : '+[['cash','💵'],['virement','🏦'],['carte','💳']].map(([k,l])=>'<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="confirmerPaiement(this.dataset.id,\''+k+'\',\'tout\')">'+l+' Tout</button>').join(' ')+'</div>':'')+'</div>';
   });
   if(L.length>8)h+='<div style="font-size:0.72rem;color:var(--text3);margin-top:6px">… et '+(L.length-8)+' autre(s) — filtre « À confirmer » dans Courses.</div>';
   el.innerHTML=h+'</div>';
@@ -3134,6 +3181,10 @@ function saveReservationCore(){
   const _confChange=!!editId&&!!r.confieA&&(existingR.confieA!==r.confieA||(existingR.confieTrajet||'')!==(r.confieTrajet||''));
   if(editId&&existingR.progMsgs&&(existingR.confieA!==r.confieA||(existingR.confieTrajet||'')!==(r.confieTrajet||''))){existingR.progMsgs=Object.assign({},existingR.progMsgs);delete existingR.progMsgs.pJ1;delete existingR.progMsgs.pJ1r;}
   if(r.confieA&&!r.confieTrajet&&(r.paiement==='aconfirmer'))r.paiement=r.confieEncaisse==='moi'?'prepaye':'cash';
+  /* A/R à date différente : l'aller et le retour se paient chacun le jour même */
+  if(r.type!=='ar-diff'){r.paiementRetour=null;}
+  else if(r.paiement==='mixte'||r.partnerType==='prepaye'||r.paiement==='prepaye'){r.paiementRetour='idem';}
+  else if(!editId&&r.paiement==='aconfirmer'){r.paiementRetour='aconfirmer';}
   // Coordonnées des adresses (servent aux km automatiques)
   (function(){const ll=(k,a,b)=>{const c=acC[k];const la=c?c.lat:parseFloat(g(a)?.value),lo=c?c.lon:parseFloat(g(b)?.value);return (isFinite(la)&&isFinite(lo)&&la&&lo)?[+la,+lo]:[null,null];};
     const d=ll('r-depart','r-dep-lat','r-dep-lon'),a=ll('r-arrivee','r-arr-lat','r-arr-lon');
@@ -3192,7 +3243,9 @@ function saveReservationCore(){
   const saveBtnClose=g('res-btn-save');if(saveBtnClose){saveBtnClose.disabled=false;saveBtnClose.textContent='✓ Fermer';saveBtnClose.onclick=function(){closeModal('m-res');saveBtnClose.textContent='✓ Enregistrer';saveBtnClose.onclick=saveReservation;};}
   /* Course existante confiée à un partenaire (ou date changée) : on propose tout de suite le rappel de la veille */
   if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
-  if(!editId){setTimeout(()=>{if(confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);},600);}
+  /* Courses enchaînées : on demande d'abord, puis la suite habituelle (calendrier, rappels) */
+  if(!editId){const _suite=()=>{if(confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
+  else if(r.dateAller!==existingR.dateAller||r.heure!==existingR.heure||r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour||r.depart!==existingR.depart||r.arrivee!==existingR.arrivee||r.departRetour!==existingR.departRetour||r.arriveeRetour!==existingR.arriveeRetour||r.vehicule!==existingR.vehicule||r.type!==existingR.type){setTimeout(()=>{try{if(!document.querySelector('.overlay.open:not(#m-res)'))enchProposer(r,null);}catch(e){console.error('enchainement:',e);}},1400);}
 }
 /* Message de confirmation au client (FR / EN / NL), à partir d'une course */
 function msgConfirmation(r,vip){
@@ -3384,13 +3437,14 @@ function showDetailRes(id){
     if(parseFloat(r.kmVideAller||0)>0)h+='<div class="dr" style="padding-left:8px"><span class="dr-label" style="font-size:0.75rem">· Retour vide J1</span><span class="dr-val c-text2">'+fmtKm(r.kmVideAller)+'</span></div>';
     if(r.type==='ar-diff'&&parseFloat(r.kmPickupRetour||0)>0)h+='<div class="dr" style="padding-left:8px"><span class="dr-label" style="font-size:0.75rem">· Pickup J2</span><span class="dr-val c-text2">'+fmtKm(r.kmPickupRetour)+'</span></div>';
     if(r.type!=='aller'&&parseFloat(r.kmVideRetour||0)>0)h+='<div class="dr" style="padding-left:8px"><span class="dr-label" style="font-size:0.75rem">· Retour vide J2</span><span class="dr-val c-text2">'+fmtKm(r.kmVideRetour)+'</span></div>';
+    try{h+=enchBlocDetail(r);}catch(e){console.error('ench detail',e);}
     h+='<div class="divider"></div>';
     h+='<div class="dr"><span class="dr-label">Prix total</span><span class="dr-val c-gold" style="font-size:1.05rem;font-weight:800">'+fmt(r.prix)+'</span></div>';
-    var payLabel=r.paiement==='mixte'?payPartsLabel(r):({aconfirmer:'⏳ À confirmer',cash:'💵 Cash',carte:'💳 Carte',virement:'🏦 Virement / QR',prepaye:'🤝 Prépayé'}[r.paiement||'cash']||r.paiement);
-    var _aVmt=r.paiement==='virement'||(r.paiement==='mixte'&&(payParts(r).virement||0)>0);
-    if(r.paiement==='aconfirmer'&&r.statut!=='annule')h+='<div style="background:var(--bg3);border:1px solid var(--orange2);border-radius:var(--radius-sm);padding:8px 10px;margin:6px 0"><div style="font-size:0.78rem;font-weight:700;margin-bottom:6px">⏳ Comment le client a-t-il payé ?</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+[['cash','💵 Cash'],['virement','🏦 QR / virement'],['carte','💳 Carte'],['mixte','🔀 Mixte']].map(function(x){return '<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="closeModal(\'m-detail-res\');confirmerPaiement(this.dataset.id,\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div></div>';
+    var payLabel=(r.paiement==='mixte'||estSplit(r))?payPartsLabel(r):({aconfirmer:'⏳ À confirmer',cash:'💵 Cash',carte:'💳 Carte',virement:'🏦 Virement / QR',prepaye:'🤝 Prépayé'}[r.paiement||'cash']||r.paiement);
+    var _aVmt=r.paiement==='virement'||((r.paiement==='mixte'||estSplit(r))&&(payParts(r).virement||0)>0);
+    if(legAPayer(r)&&r.statut!=='annule'){var _sp=arSepare(r),_lg=legAPayer(r);h+='<div style="background:var(--bg3);border:1px solid var(--orange2);border-radius:var(--radius-sm);padding:8px 10px;margin:6px 0"><div style="font-size:0.78rem;font-weight:700;margin-bottom:6px">⏳ Comment le client a-t-il payé '+(_sp?(_lg==='retour'?'le retour':'l\'aller')+' ('+fmt(montantAPayer(r))+')':'')+' ?</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+[['cash','💵 Cash'],['virement','🏦 QR / virement'],['carte','💳 Carte']].concat(_sp?[]:[['mixte','🔀 Mixte']]).map(function(x){return '<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="closeModal(\'m-detail-res\');confirmerPaiement(this.dataset.id,\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+(_sp&&_lg==='aller'?'<div style="font-size:0.72rem;color:var(--text3);margin-top:6px">Tout l\'A/R ('+fmt(montantsAR(r).total)+') : '+[['cash','💵'],['virement','🏦'],['carte','💳']].map(function(x){return '<button class="btn btn-ghost btn-xs" data-id="'+r.id+'" onclick="closeModal(\'m-detail-res\');confirmerPaiement(this.dataset.id,\''+x[0]+'\',\'tout\')">'+x[1]+' Tout</button>';}).join(' ')+'</div>':'')+'</div>';}
     var _rk2=rentaKm(r);if(_rk2!==null)h+='<div class="dr"><span class="dr-label">Gain par km roulé</span><span class="dr-val" style="color:'+(_rk2<SEUIL_RENTA?'var(--red2)':'var(--green2)')+'">'+_rk2.toFixed(2).replace('.',',')+' €/km · '+Math.round(getKmReels(r))+' km'+(Array.isArray(r.kmAuto)&&r.kmAuto.length?' (estimés)':'')+'</span></div>';
-    h+='<div class="dr"><span class="dr-label">Paiement</span><span class="dr-val">'+payLabel+(_aVmt?(r.vmtRecu?' ✅':' ⏳'):'')+' <button class="btn btn-green btn-xs" data-id="'+r.id+'" onclick="markVmt(this.dataset.id)" style="'+(_aVmt&&!r.vmtRecu?'':'display:none')+'">✓ Reçu</button></span></div>';
+    h+='<div class="dr"><span class="dr-label">Paiement</span><span class="dr-val">'+payLabel+(_aVmt?(!aVirementEnAttente(r)?' ✅':' ⏳'):'')+' <button class="btn btn-green btn-xs" data-id="'+r.id+'" onclick="markVmt(this.dataset.id)" style="'+(_aVmt&&aVirementEnAttente(r)?'':'display:none')+'">✓ Reçu</button></span></div>';
     if(parseFloat(r.peages||0)+parseFloat(r.parking||0)>0&&chauffeurPaiePP(r))h+='<div class="dr"><span class="dr-label">Péages + parking</span><span class="dr-val c-text2">'+fmt(parseFloat(r.peages||0)+parseFloat(r.parking||0))+' · payé par '+escH(r.confieA)+'</span></div>';
     else if(parseFloat(r.peages||0)+parseFloat(r.parking||0)>0)h+='<div class="dr"><span class="dr-label">Péages + parking</span><span class="dr-val c-red">- '+fmt(parseFloat(r.peages||0)+parseFloat(r.parking||0))+'</span></div>';
     if(parseFloat(r.commission||0)>0){
@@ -4349,7 +4403,7 @@ function renderAccueil(){
   el.innerHTML=carte("Aujourd'hui",auj,false,'Pas de course aujourd’hui.')+carte('Demain',dem,true,'Pas de course demain.');
   var items=[];
   var nP=(typeof getPaiementsAConfirmer==='function')?getPaiementsAConfirmer().length:0;if(nP)items.push(['#ea580c',nP+' paiement'+(nP>1?'s':'')+' à confirmer','Encaisser',"showPage('encaisser')"]);
-  var nV=(typeof aVirementEnAttente==='function')?db.reservations.filter(aVirementEnAttente).length:0;if(nV)items.push(['#dc2626',nV+' virement'+(nV>1?'s':'')+' pas encore reçu'+(nV>1?'s':''),'Voir',"showPage('encaisser')"]);
+  var nV=(typeof aVirementDu==='function')?db.reservations.filter(aVirementDu).length:0;if(nV)items.push(['#dc2626',nV+' virement'+(nV>1?'s':'')+' pas encore reçu'+(nV>1?'s':''),'Voir',"goVirements()"]);
   var nJ=(typeof getRelancesJ7==='function')?getRelancesJ7().length:0;if(nJ)items.push(['#2563eb',nJ+' message'+(nJ>1?'s':'')+' J-7 à envoyer','Envoyer','openRelanceJ7()']);
   var af=g('acc-afaire');if(af)af.innerHTML=items.length?'<div class="card acc-carte"><div class="acc-tete"><b>À faire</b></div>'+items.map(function(i){return '<button class="acc-todo" onclick="'+i[3]+'"><span class="acc-pt" style="background:'+i[0]+'"></span><span style="flex:1">'+i[1]+'</span><span class="acc-go">'+i[2]+' &#x203a;</span></button>';}).join('')+'</div>':'';
   var _r=getResultatMois(curMonth,curYear);sv('acc-prov',fmt(_r.provision));
@@ -4401,7 +4455,7 @@ function renderPayRepartition(){
     // Courses partenaires prépayées → groupe partenaires
     if(p==='prepaye'||r.partnerType==='prepaye'){groups.compte.res.push(r);groups.compte.amt+=net;groups.compte.part[r.id]=net;partAmt+=net;return;}
     // Paiement mixte → réparti entre les modes, au prorata du net
-    if(p==='mixte'){const pp=payParts(r);const brut=Object.values(pp).reduce((a,b)=>a+b,0);const f=brut>0?net/brut:0;Object.keys(pp).forEach(k0=>{const k=grpPay(k0);const v=pp[k0]*f;if(!(r.id in groups[k].part))groups[k].res.push(r);groups[k].amt+=v;groups[k].part[r.id]=(groups[k].part[r.id]||0)+v;});return;}
+    if(p==='mixte'||estSplit(r)){const pp=payParts(r);const brut=Object.values(pp).reduce((a,b)=>a+b,0);const f=brut>0?net/brut:0;Object.keys(pp).forEach(k0=>{const k=grpPay(k0);const v=pp[k0]*f;if(!(r.id in groups[k].part))groups[k].res.push(r);groups[k].amt+=v;groups[k].part[r.id]=(groups[k].part[r.id]||0)+v;});return;}
     const k=groups[grpPay(p)]?grpPay(p):'cash';groups[k].res.push(r);groups[k].amt+=net;groups[k].part[r.id]=net;});
   const total=res.reduce((s,r)=>{const c=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return s+Math.max(0,prixMoi(r)-c);},0);
   let html='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">';
@@ -4459,7 +4513,7 @@ function deleteOneResFromPay(id){
 }
 function delCarb(id){if(confirm("Supprimer ce plein ?")){versCorbeille('carburant',db.carburant.filter(function(x){return x.id===id;}));db.carburant=db.carburant.filter(function(x){return x.id!==id;});save();renderFin();}}
 function delFrais2(id){if(confirm("Supprimer ce frais ?")){versCorbeille('frais',db.frais.filter(function(x){return x.id===id;}));db.frais=db.frais.filter(function(x){return x.id!==id;});save();renderFin();}}
-function markVmt(id){const r=db.reservations.find(r=>r.id===id);if(r){r.vmtRecu=true;save();renderDash();renderRes();}}
+function markVmt(id,leg){const r=db.reservations.find(r=>r.id===id);if(r){if(leg!=='retour')r.vmtRecu=true;if(leg!=='aller'&&leg!=='tout'&&estSplit(r))r.vmtRecuRetour=true;if(!leg&&estSplit(r))r.vmtRecuRetour=true;save();try{renderDash();}catch(e){}try{renderRes();}catch(e){}try{renderAll();}catch(e){}if(typeof showToast==='function')showToast('✓ Virement reçu');}}
 
 
 function openClientModal(editId){const c=editId?db.clients.find(x=>x.id===editId):null;sv('client-modal-title',c?'Modifier client':'Nouveau client');g('c-edit-id').value=editId||'';g('c-nom').value=c?.nom||'';g('c-tel').value=c?.tel||'';g('c-email').value=c?.email||'';g('c-adresse').value=c?.adresse||'';g('c-notes').value=c?.notes||'';g('c-blacklist').checked=c?.blacklist||false;g('c-bl-raison').value=c?.blRaison||'';g('c-bl-fg').style.display=c?.blacklist?'block':'none';setChips('c-langue-chips','c-langue',c?.langue||'fr');openModal('m-client');}
@@ -4569,7 +4623,7 @@ function exportVCF(){
 }
 function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&(c.nom.toLowerCase().includes(q)||(c.tel||'').includes(q))).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+'</div><div class="ac-sub">'+(c.tel||'')+(c.adresse?' · '+escH(c.adresse).substring(0,30):'')+'</div></div>').join('');drop.style.display='block';}
 function fillClient(id){const c=db.clients.find(x=>x.id===id);if(!c)return;g('r-client-nom').value=c.nom;g('r-client-tel').value=c.tel||'';setChips('r-langue-chips','r-langue',c.langue||'fr');g('ac-client-drop').style.display='none';const svc=g('r-service')?.value||'depose';const isRec=(svc==='recuperation');const addrField=isRec?'r-arrivee':'r-depart';const latField=isRec?'r-arr-lat':'r-dep-lat';const lonField=isRec?'r-arr-lon':'r-dep-lon';const acKey=isRec?'r-arrivee':'r-depart';const otherKey=isRec?'r-depart':'r-arrivee';if(c.adresse&&!g(addrField).value){g(addrField).value=c.adresse;if(c.lat&&c.lon){acC[acKey]={lat:c.lat,lon:c.lon};if(g(latField))g(latField).value=c.lat;if(g(lonField))g(lonField).value=c.lon;}assurerDistanceAller();}updCalc();setTimeout(showClientAddrBtns,100);}
-function openFraisModal(editId){sv('frais-modal-title',editId?'Modifier frais':'Nouveau frais');g('frais-edit-id').value=editId||'';const f=editId?db.frais.find(x=>x.id===editId):null;g('frais-desc').value=f?.desc||'';g('frais-date').value=f?.date||dateLocale();g('frais-montant').value=f?.montant||'';g('frais-fournisseur').value=f?.fournisseur||'';setChips('frais-type-chips','frais-type',f?.type||'entretien');openModal('m-frais');}
+function openFraisModal(editId,preset){sv('frais-modal-title',editId?'Modifier frais':(preset==='parking-zav'?'Recharge carte parking':'Nouveau frais'));g('frais-edit-id').value=editId||'';const f=editId?db.frais.find(x=>x.id===editId):(preset==='parking-zav'?{type:'parking',desc:'Recharge carte parking Zaventem (P15)',fournisseur:'Brussels Airport',date:dateLocale(),montant:''}:null);g('frais-desc').value=f?.desc||'';g('frais-date').value=f?.date||dateLocale();g('frais-montant').value=f?.montant||'';g('frais-fournisseur').value=f?.fournisseur||'';setChips('frais-type-chips','frais-type',f?.type||'entretien');openModal('m-frais');}
 function saveFrais(){const editId=g('frais-edit-id').value;const f={id:editId||genId(),type:g('frais-type').value,desc:g('frais-desc').value.trim(),date:g('frais-date').value,montant:parseFloat(g('frais-montant').value)||0,fournisseur:g('frais-fournisseur').value.trim(),paiement:(g('frais-paiement')&&g('frais-paiement').value)||'bancontact'};if(!f.montant||!f.date){alert('Date et montant requis');return;}if(editId){const i=db.frais.findIndex(x=>x.id===editId);if(i!==-1)db.frais[i]=f;}else db.frais.push(f);save();closeModal('m-frais');renderFin();}
 function openPartnerModal(editId){sv('partner-modal-title',editId?'Modifier partenaire':'Nouveau partenaire');g('partner-edit-id').value=editId||'';const p=editId?db.partners.find(x=>x.id===editId):null;g('p-nom').value=p?.nom||'';g('p-email').value=p?.email||'';g('p-tel').value=p?.tel||'';g('p-adresse').value=p?.adresse||'';g('p-tva').value=p?.tva||'';g('p-paye-crl').value=(p&&p.payeCRL!=null)?p.payeCRL:'';g('p-paye-bru').value=(p&&p.payeBRU!=null)?p.payeBRU:'';openModal('m-partner');}
 function savePartner(){
@@ -5022,7 +5076,7 @@ function genNoteFrais(){
   const benef=getResultatMois(curMonth,curYear).benef;
   const benefR=benef;
   const kmReel=getKmReelsMois(curMonth,curYear);
-  const fi={entretien:'🔧',pneus:'🛞',controle:'📋',assurance:'🛡',lavage:'🚿',accessoires:'🧴',autre:'📦'};
+  const fi={entretien:'🔧',pneus:'🛞',controle:'📋',assurance:'🛡',lavage:'🚿',parking:'🅿️',accessoires:'🧴',autre:'📦'};
   sv('nf-title','Note de frais — '+MOIS[curMonth]+' '+curYear);
   const nc=g('nf-content');
   if(nc)nc.innerHTML='<div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:0.73rem;color:var(--text2);line-height:1.7">'+MOI.nom+' · BCE '+MOI.bce+'<br>'+MOI.adresse+'<br>'+MOI.email+' · '+MOI.tel+'</div><div class="dr"><span class="dr-label">Facturé (net)</span><span class="dr-val c-gold">'+fmt(recettes)+'</span></div><div class="dr"><span class="dr-label">Encaissé ce mois</span><span class="dr-val c-green">'+fmt(enc)+'</span></div><div class="dr"><span class="dr-label">Courses</span><span class="dr-val">'+resNF.length+'</span></div><div class="dr"><span class="dr-label">Km clients facturés</span><span class="dr-val c-blue">'+fmtKm(tKC)+'</span></div><div class="dr"><span class="dr-label">Km réels totaux</span><span class="dr-val c-purple">'+(kmReel?Math.round(kmReel)+' km (compteur)':fmtKm(tKR)+' (estimé)')+'</span></div><div class="dr"><span class="dr-label">Km annuels</span><span class="dr-val">'+fmtKm(getYearKm(curYear))+'</span></div><div class="divider"></div><div class="dr"><span class="dr-label">Carburant</span><span class="dr-val c-red">- '+fmt(diesel)+'</span></div><div class="dr"><span class="dr-label">Péages</span><span class="dr-val c-red">- '+fmt(peages)+'</span></div><div class="dr"><span class="dr-label">Parkings</span><span class="dr-val c-red">- '+fmt(parkings)+'</span></div><div class="dr"><span class="dr-label">Commissions</span><span class="dr-val c-red">- '+fmt(commissions)+'</span></div><div class="dr"><span class="dr-label">Frais exceptionnels</span><span class="dr-val c-red">- '+fmt(fraisT)+'</span></div>'+frais.map(f=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">'+(fi[f.type]||'📦')+' '+(f.desc||f.type)+(f.fournisseur?' · '+f.fournisseur:'')+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(f.montant)+'</span></div>').join('')+'<div class="dr"><span class="dr-label">Charges fixes</span><span class="dr-val c-red">- '+fmt(charges)+'</span></div>'+db.charges.map(c=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">· '+escH(c.nom)+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(c.montant)+'</span></div>').join('')+'<div class="divider"></div><div class="dr" style="background:var(--bg3);border-radius:var(--radius-xs);padding:12px"><span class="dr-label" style="font-weight:700;color:var(--text);font-size:0.95rem">BÉNÉFICE COMPTABLE</span><span class="dr-val '+(benef>=0?'c-green':'c-red')+'" style="font-size:1.2rem;font-family:\'Playfair Display\',serif">'+fmt(benef)+'</span></div><div class="dr" style="padding:10px 0"><span class="dr-label" style="color:var(--text2)">Bénéfice réel (km réels)</span><span class="dr-val '+(benefR>=0?'c-green':'c-red')+'">'+fmt(benefR)+'</span></div><div class="divider"></div><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Détail des courses</div>'+resNF.map(r=>{const kmC=getKmClient(r),kmR=getKmReels(r);return'<div class="dr"><span class="dr-label">'+new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+' · '+(r.clientNom||'—')+'<br><span style="font-size:0.7rem;color:var(--text3)">'+(r.depart||'').substring(0,16)+'→'+(r.arrivee||'').substring(0,16)+' · '+fmtKm(kmC)+' / '+fmtKm(kmR)+' réels'+(r.source!=='direct'?' · '+r.source:'')+'</span></span><span class="dr-val">'+fmt(r.prix)+(parseFloat(r.commission||0)>0?'<br><span style="font-size:0.68rem;color:var(--red2)">comm.-'+fmt(r.commission)+'</span>':'')+'</span></div>';}).join('');
@@ -7467,16 +7521,16 @@ function qrMarquerPaye(){
 function coursesAEncaisser(){
   return (db.reservations||[]).filter(function(r){
     if(r.statut==='annule'||!(parseFloat(r.prix)>0))return false;
-    if(r.paiement!=='aconfirmer')return false;
+    if(!legAPayer(r))return false;
     if(r.partnerType==='prepaye')return false;
     if(estConfiee(r)&&!confMien(r)&&r.confieEncaisse!=='moi'&&!confTrajet(r))return false;
     return true;
   });
 }
-function encaisserMode(id,mode){
+function encaisserMode(id,mode,opt){
   var r=db.reservations.find(function(x){return x.id===id;});if(!r)return;
-  if(r.paiement===mode){showToast('Déjà enregistré en '+({cash:'cash',virement:'virement / QR',carte:'carte'}[mode]));return;}
-  confirmerPaiement(id,mode);
+  if(!legAPayer(r)&&r.paiement===mode){showToast('Déjà enregistré en '+({cash:'cash',virement:'virement / QR',carte:'carte'}[mode]));return;}
+  confirmerPaiement(id,mode,opt);
   showToast({cash:'💵 Payé en cash',virement:'🏦 Payé par virement / QR',carte:'💳 Payé par carte'}[mode]);
   renderEncaisser();
 }
@@ -7491,15 +7545,17 @@ function encaissesRecents(){
   }).sort(function(a,b){return ((b.encaisseLe||b.dateAller||'')).localeCompare(a.encaisseLe||a.dateAller||'');}).slice(0,12);
 }
 function carteEncaisser(r,options){
-  var heure=r.heure||'',d=r.dateAller?new Date(r.dateAller).toLocaleDateString('fr-BE',{weekday:'short',day:'2-digit',month:'short'}):'';
-  var trajet=escH(lieuCourt(r.depart))+' → '+escH(lieuCourt(r.arrivee));
+  var _ret=legAPayer(r)==='retour',_sp=arSepare(r);
+  var heure=heureAPayer(r),_dd=dateAPayer(r),d=_dd?new Date(_dd).toLocaleDateString('fr-BE',{weekday:'short',day:'2-digit',month:'short'}):'';
+  var trajet=_ret?escH(lieuCourt(r.departRetour||r.arrivee))+' → '+escH(lieuCourt(r.arriveeRetour||r.depart)):escH(lieuCourt(r.depart))+' → '+escH(lieuCourt(r.arrivee));
   var h='<div class="card" style="padding:14px 14px 12px;margin-bottom:10px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><div style="font-weight:700;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escH(r.clientNom||'Client')+'</div>';
-  h+='<div style="font-size:0.76rem;color:var(--text3);margin-top:2px">'+(options.jour?'':d+' · ')+(heure?heure+' · ':'')+trajet+(r.type==='ar-diff'?' · A/R':'')+'</div></div>';
-  h+='<div style="font-family:Playfair Display,serif;font-size:1.35rem;font-weight:700;color:var(--gold);white-space:nowrap">'+fmt(r.prix)+'</div></div>';
+  h+='<div style="font-size:0.76rem;color:var(--text3);margin-top:2px">'+(options.jour?'':d+' · ')+(heure?heure+' · ':'')+trajet+(r.type==='ar-diff'?(_sp?(_ret?' · <b>retour</b> (aller déjà payé)':' · <b>aller</b> de l\'A/R'):' · A/R'):'')+'</div></div>';
+  h+='<div style="font-family:Playfair Display,serif;font-size:1.35rem;font-weight:700;color:var(--gold);white-space:nowrap">'+fmt(montantAPayer(r))+'</div></div>';
   h+='<button class="btn btn-gold btn-full" style="margin-top:12px" data-id="'+r.id+'" onclick="openQrPaiement(this.dataset.id)">&#x1f4f2; Montrer le QR</button>';
   h+='<div style="font-size:0.72rem;color:var(--text3);margin:10px 0 6px">Le client a payé :</div>';
   h+='<div class="enc-modes">'+[['cash','&#x1f4b5;','Cash'],['virement','&#x1f3e6;','Virement / QR'],['carte','&#x1f4b3;','Carte']].map(function(x){return '<button class="enc-mode" data-id="'+r.id+'" data-m="'+x[0]+'" onclick="encaisserMode(this.dataset.id,this.dataset.m)"><span>'+x[1]+'</span>'+x[2]+'</button>';}).join('')+'</div>';
+  if(_sp&&!_ret)h+='<div style="font-size:0.74rem;color:var(--text3);margin:10px 0 6px">Il a payé tout l\'aller-retour ('+fmt(montantsAR(r).total)+') :</div><div style="display:flex;gap:6px">'+[['cash','&#x1f4b5; Cash'],['virement','&#x1f3e6; Virement'],['carte','&#x1f4b3; Carte']].map(function(x){return '<button class="enc-pill" data-id="'+r.id+'" data-m="'+x[0]+'" onclick="encaisserMode(this.dataset.id,this.dataset.m,\'tout\')">'+x[1]+'</button>';}).join('')+'</div>';
   h+='</div>';
   return h;
 }
@@ -7513,14 +7569,23 @@ function renderEncaisser(){
   var el=g('enc-contenu');if(!el)return;var h='';var c=qrCfg();
   if(!c.iban)h+='<div class="card" style="border:1.5px solid var(--gold);text-align:center;padding:18px"><div style="font-weight:700;margin-bottom:6px">&#x1f4b3; Une seule fois : ton compte</div><div style="font-size:0.8rem;color:var(--text2);margin-bottom:12px;line-height:1.5">Indique l\'IBAN qui reçoit les paiements. Ensuite, chaque course a son QR prêt à montrer.</div><button class="btn btn-gold" onclick="openQrReglages(renderEncaisser)">Configurer mon compte</button></div>';
   var L=coursesAEncaisser(),auj=jourISO(0),dem=jourISO(1);
-  var aujL=L.filter(function(r){return r.dateAller===auj||(r.type==='ar-diff'&&r.dateRetour===auj);}).sort(function(a,b){return (a.heure||'').localeCompare(b.heure||'');});
-  var avant=L.filter(function(r){return aujL.indexOf(r)<0&&(r.dateAller||'')<auj;}).sort(function(a,b){return (b.dateAller||'').localeCompare(a.dateAller||'');});
-  var bientot=L.filter(function(r){return aujL.indexOf(r)<0&&(r.dateAller||'')>auj&&(r.dateAller||'')<=jourISO(3);}).sort(function(a,b){return ((a.dateAller||'')+(a.heure||'')).localeCompare((b.dateAller||'')+(b.heure||''));});
+  var aujL=L.filter(function(r){return dateAPayer(r)===auj;}).sort(function(a,b){return heureAPayer(a).localeCompare(heureAPayer(b));});
+  var avant=L.filter(function(r){return aujL.indexOf(r)<0&&dateAPayer(r)<auj;}).sort(function(a,b){return dateAPayer(b).localeCompare(dateAPayer(a));});
+  var bientot=L.filter(function(r){return aujL.indexOf(r)<0&&dateAPayer(r)>auj&&dateAPayer(r)<=jourISO(3);}).sort(function(a,b){return (dateAPayer(a)+heureAPayer(a)).localeCompare(dateAPayer(b)+heureAPayer(b));});
   var titre=function(t,n,coul){return '<div class="stitle" style="margin-top:14px'+(coul?';color:'+coul:'')+'">'+t+(n?' ('+n+')':'')+'</div>';};
   h+=titre('Aujourd\'hui',aujL.length);
   h+=aujL.length?aujL.map(function(r){return carteEncaisser(r,{jour:true});}).join(''):'<div style="font-size:0.82rem;color:var(--text3);padding:6px 2px 4px">Rien à encaisser aujourd\'hui.</div>';
   if(avant.length){h+=titre('Pas encore payé',avant.length,'var(--orange2)');h+=avant.slice(0,30).map(function(r){return carteEncaisser(r,{});}).join('');}
   if(bientot.length){h+=titre('Prochains jours',bientot.length);h+=bientot.map(function(r){return carteEncaisser(r,{});}).join('');}
+  /* Virements pas encore arrivés sur le compte */
+  var V=listeVirements();
+  if(V.du.length||V.prevu.length){
+    var ligneV=function(x,i,attente){var r=x.r,dd=x.date?new Date(x.date+'T12:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'}):'';
+      return '<div style="padding:10px 0'+(i?';border-top:1px solid var(--border)':'')+';display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:0.85rem" data-id="'+r.id+'" onclick="showDetailRes(this.dataset.id)"><b>'+escH(r.clientNom||'Client')+'</b> · '+dd+(x.leg==='aller'?' · aller':x.leg==='retour'?' · retour':'')+' &#x203a;</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><b style="color:var(--gold2)">'+fmt(x.montant)+'</b>'+(attente?'':'<button class="btn btn-green btn-xs" data-id="'+r.id+'" data-leg="'+x.leg+'" onclick="markVmt(this.dataset.id,this.dataset.leg);renderEncaisser()">✓ Reçu</button>')+'</span></div>';};
+    h+='<div id="enc-vmts"></div>';
+    if(V.du.length){h+=titre('&#x1f3e6; Virements pas encore reçus',V.du.length,'var(--red2)')+'<div style="font-size:0.74rem;color:var(--text3);margin:-2px 2px 8px">Vérifie ton compte, puis appuie sur « ✓ Reçu » quand l\'argent est arrivé.</div><div class="card" style="padding:4px 14px">'+V.du.map(function(x,i){return ligneV(x,i,false);}).join('')+'</div>';}
+    if(V.prevu.length){h+=titre('&#x1f3e6; Virements prévus (courses à venir)',V.prevu.length)+'<div class="card" style="padding:4px 14px;opacity:0.8">'+V.prevu.map(function(x,i){return ligneV(x,i,true);}).join('')+'</div>';}
+  }
   var rec=encaissesRecents();
   if(rec.length){
     h+=titre('Encaissés ces derniers jours',0)+'<div style="font-size:0.74rem;color:var(--text3);margin:-2px 2px 8px">Une erreur ? Appuie sur le bon mode pour corriger.</div><div class="card" style="padding:4px 14px">';
@@ -7534,7 +7599,7 @@ function renderEncaisser(){
   /* Total reçu par QR / virement ce mois-ci */
   var m=new Date().getMonth(),y=new Date().getFullYear(),tot=0,nb=0;
   (db.reservations||[]).forEach(function(r){if(r.statut==='annule'||!r.dateAller)return;var d=new Date(r.dateAller);if(d.getMonth()!==m||d.getFullYear()!==y)return;
-    if(r.paiement==='virement'){tot+=parseFloat(r.prix)||0;nb++;}else if(r.paiement==='mixte'&&r.paiementDetail){var v=parseFloat(r.paiementDetail.virement)||0;if(v>0){tot+=v;nb++;}}});
+    if(estSplit(r)){var vv=payParts(r).virement||0;if(vv>0){tot+=vv;nb++;}}else if(r.paiement==='virement'){tot+=parseFloat(r.prix)||0;nb++;}else if(r.paiement==='mixte'&&r.paiementDetail){var v=parseFloat(r.paiementDetail.virement)||0;if(v>0){tot+=v;nb++;}}});
   h+='<div class="card card-sm" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.8rem;color:var(--text2)">&#x1f3e6; Reçu par QR / virement en '+MOIS[m].toLowerCase()+'</span><b style="color:var(--green2)">'+fmt(tot)+'</b></div>';
   if(c.iban)h+='<div style="text-align:center;font-size:0.72rem;color:var(--text3);margin-top:10px">Paiements vers '+escH(ibanJoli(c.iban))+' · <a href="#" onclick="openQrReglages(renderEncaisser);return false" style="color:var(--gold)">modifier</a></div>';
   el.innerHTML=h;
@@ -7793,5 +7858,249 @@ window.FMDemandes={ouvrir:ouvrir,creer:creer,refuser:refuser,acceptee:acceptee,v
 })();
 
 </script>
+<script>
+/* ============================================================
+   COURSES ENCHAÎNÉES (30/11/2026)
+   Je dépose quelqu'un et je reprends quelqu'un au même endroit (ou tout près) peu après :
+   je ne rentre pas à la maison entre les deux → pas de retour à vide, pas d'approche depuis la maison.
+   L'appli DEMANDE toujours avant de toucher aux km : elle ne décide jamais seule.
+   Liens dans r.ench : {'A>':'id|R', 'R<':'id|A', ...}
+     'X>' = après mon trajet X, j'enchaîne sur …     'X<' = avant mon trajet X, je venais de …
+     X = 'A' (aller, ou tout l'A/R même jour) ou 'R' (retour d'un A/R à date différente)
+   Réponses « Non » gardées dans r.enchNon pour ne pas reposer la même question.
+   ============================================================ */
+var ENCH_KM_MAX=10;      /* les deux lieux à moins de 10 km l'un de l'autre */
+var ENCH_AVANCE_MIN=20;  /* tolérance : la reprise peut être un peu avant l'arrivée estimée */
+var ENCH_GARDE_H=12;     /* un enchaînement déjà confirmé reste valable jusqu'à 12h d'écart */
+function enchEcartMaxH(){var v=parseFloat(db.settings&&db.settings.enchEcartH);return isFinite(v)&&v>0?v:3;}
+function enchLien(r,cle){return !!(r&&r.ench&&r.ench[cle])&&r.ench[cle];}
+function enchActif(r){return !!(r&&r.ench&&Object.keys(r.ench).length);}
+function enchChamps(r,k){
+  if(k==='R')return {pre:'kmPickupRetour',post:'kmVideRetour',postType:'kmVideRetourType'};
+  if(r.type==='ar-jour')return {pre:'kmPickup',post:'kmVideRetour',postType:'kmVideRetourType'};
+  return {pre:'kmPickup',post:'kmVideAller',postType:'kmVideAllerType'};
+}
+function _enchTs(dateStr,heure){if(!dateStr||!heure)return null;var p=String(heure).split(':');if(p.length<2)return null;var d=new Date(dateStr);if(isNaN(d.getTime()))return null;d.setHours(parseInt(p[0],10),parseInt(p[1],10),0,0);return d.getTime();}
+/* Les trajets que JE fais avec MON véhicule (course confiée = pas pour moi) */
+function enchLegs(r){
+  var out=[];if(!r||r.statut==='annule'||r.confieA)return out;
+  var tA=_enchTs(r.dateAller,r.heure),ch;
+  var cDep=function(){return coordsLieu(r.depart,r,r.depLat,r.depLon);},cArr=function(){return coordsLieu(r.arrivee,r,r.arrLat,r.arrLon);};
+  if(r.type==='ar-jour'){
+    if(tA==null)return out;
+    var tR=_enchTs(r.dateAller,r.heureRetour);ch=enchChamps(r,'A');
+    out.push({r:r,k:'A',debut:tA,fin:tR!=null?tR+_dureeEstimee(r,'retour')*60000:tA+_dureeEstimee(r,'aller')*60000,
+      txtDebut:r.depart,cDebut:cDep(),txtFin:tR!=null?r.depart:r.arrivee,cFin:tR!=null?cDep():cArr(),pre:ch.pre,post:ch.post,postType:ch.postType});
+    return out;
+  }
+  ch=enchChamps(r,'A');
+  if(tA!=null)out.push({r:r,k:'A',debut:tA,fin:tA+_dureeEstimee(r,'aller')*60000,
+    txtDebut:r.depart,cDebut:cDep(),txtFin:r.arrivee,cFin:cArr(),pre:ch.pre,post:ch.post,postType:ch.postType});
+  if(r.type==='ar-diff'){
+    var tB=_enchTs(r.dateRetour,r.heureRetour);ch=enchChamps(r,'R');
+    var dTxt=r.departRetour||r.arrivee,aTxt=r.arriveeRetour||r.depart;
+    if(tB!=null)out.push({r:r,k:'R',debut:tB,fin:tB+_dureeEstimee(r,'retour')*60000,
+      txtDebut:dTxt,cDebut:r.departRetour?coordsLieu(dTxt,r,r.depRetLat,r.depRetLon):cArr(),
+      txtFin:aTxt,cFin:r.arriveeRetour?coordsLieu(aTxt,r,r.arrRetLat,r.arrRetLon):cDep(),
+      pre:ch.pre,post:ch.post,postType:ch.postType});
+  }
+  return out;
+}
+function enchCompatible(L1,L2,garde){
+  if(L1.r===L2.r&&L1.k===L2.k)return null;
+  if(parseInt(L1.r.vehicule||0,10)!==parseInt(L2.r.vehicule||0,10))return null;
+  if(!L1.cFin||!L2.cDebut)return null;
+  var gap=(L2.debut-L1.fin)/60000,maxH=garde?ENCH_GARDE_H:enchEcartMaxH();
+  if(gap<-ENCH_AVANCE_MIN||gap>maxH*60)return null;
+  var d=kmRoute(L1.cFin,L2.cDebut);if(d>ENCH_KM_MAX)return null;
+  return {gapMin:Math.round(gap),entre:Math.round(d*10)/10};
+}
+function enchEconomie(L1,L2,entre){
+  var home=db.settings.homeAddress,H=home&&home.lat?{lat:home.lat,lon:home.lon}:null;
+  var post=parseFloat(L1.r[L1.post]||0)||0;if(!post&&H&&L1.r[L1.postType]!=='aucun')post=kmRoute(L1.cFin,H);
+  var pre=parseFloat(L2.r[L2.pre]||0)||0;if(!pre&&H)pre=kmRoute(H,L2.cDebut);
+  var km=Math.max(0,Math.round(post+pre-(entre||0)));
+  return {km:km,eur:Math.round(km*(parseFloat(getV(L1.r.vehicule).cout)||0))};
+}
+function _enchCle(L1,L2){return L1.k+'>'+L2.r.id+'|'+L2.k;}
+function enchCandidats(rFiltre,depuisTs){
+  var legs=[];(db.reservations||[]).forEach(function(r){enchLegs(r).forEach(function(L){legs.push(L);});});
+  var c=[];
+  legs.forEach(function(L1){
+    if(enchLien(L1.r,L1.k+'>'))return;
+    legs.forEach(function(L2){
+      if(L1===L2)return;
+      if(rFiltre&&L1.r!==rFiltre&&L2.r!==rFiltre)return;
+      if(depuisTs&&L2.debut<depuisTs)return;
+      if(enchLien(L2.r,L2.k+'<'))return;
+      if((L1.r.enchNon||[]).indexOf(_enchCle(L1,L2))!==-1)return;
+      var ok=enchCompatible(L1,L2,false);if(!ok)return;
+      c.push({L1:L1,L2:L2,gapMin:ok.gapMin,entre:ok.entre});
+    });
+  });
+  /* un seul enchaînement par trajet : le plus proche dans le temps */
+  c.sort(function(a,b){return Math.abs(a.gapMin)-Math.abs(b.gapMin);});
+  var pris={},out=[];
+  c.forEach(function(x){var a=x.L1.r.id+x.L1.k+'>',b=x.L2.r.id+x.L2.k+'<';if(pris[a]||pris[b])return;pris[a]=pris[b]=1;out.push(x);});
+  out.sort(function(a,b){return a.L2.debut-b.L2.debut;});
+  return out;
+}
+function _sansAuto(r,k){if(Array.isArray(r.kmAuto))r.kmAuto=r.kmAuto.filter(function(x){return x!==k;});}
+function enchAppliquer(x){
+  var L1=x.L1,L2=x.L2,r1=L1.r,r2=L2.r;
+  r1.ench=r1.ench||{};r2.ench=r2.ench||{};
+  /* on garde les km d'avant pour pouvoir les remettre exactement si l'enchaînement est annulé */
+  var aAuto=function(r,k){return Array.isArray(r.kmAuto)&&r.kmAuto.indexOf(k)!==-1;};
+  r1.enchAvant=r1.enchAvant||{};r2.enchAvant=r2.enchAvant||{};
+  r1.enchAvant[L1.k+'>']={v:parseFloat(r1[L1.post]||0)||0,t:r1[L1.postType]||'maison',auto:aAuto(r1,L1.post)};
+  r2.enchAvant[L2.k+'<']={v:parseFloat(r2[L2.pre]||0)||0,auto:aAuto(r2,L2.pre)};
+  r1.ench[L1.k+'>']=r2.id+'|'+L2.k;r2.ench[L2.k+'<']=r1.id+'|'+L1.k;
+  r1[L1.post]=0;r1[L1.postType]='enchaine';_sansAuto(r1,L1.post);
+  r2[L2.pre]=x.entre||0;_sansAuto(r2,L2.pre);
+}
+function enchRefuser(x){var r=x.L1.r;r.enchNon=Array.isArray(r.enchNon)?r.enchNon:[];var c=_enchCle(x.L1,x.L2);if(r.enchNon.indexOf(c)===-1)r.enchNon.push(c);}
+/* Défaire un enchaînement : les km de retour à la maison et d'approche sont recalculés comme avant */
+function enchDelier(r,cle){
+  var v=enchLien(r,cle);if(!v)return;
+  var p=String(v).split('|'),autre=(db.reservations||[]).find(function(o){return o.id===p[0];});
+  var r1,k1,r2,k2;
+  if(cle.charAt(1)==='>'){r1=r;k1=cle.charAt(0);r2=autre;k2=p[1];}else{r1=autre;k1=p[1];r2=r;k2=cle.charAt(0);}
+  /* on ne casse que CE lien-là (jamais un autre enchaînement de la course d'en face) */
+  if(r&&r.ench)delete r.ench[cle];
+  if(r1&&r2&&r1.ench&&r1.ench[k1+'>']===r2.id+'|'+k2)delete r1.ench[k1+'>'];
+  if(r1&&r2&&r2.ench&&r2.ench[k2+'<']===r1.id+'|'+k1)delete r2.ench[k2+'<'];
+  var remettre=function(o,cleAv,champ,typeChamp){
+    var av=o.enchAvant&&o.enchAvant[cleAv];
+    if(av){o[champ]=av.v;if(typeChamp)o[typeChamp]=av.t==='enchaine'?'maison':av.t;if(av.auto){o.kmAuto=Array.isArray(o.kmAuto)?o.kmAuto:[];if(o.kmAuto.indexOf(champ)===-1)o.kmAuto.push(champ);}delete o.enchAvant[cleAv];if(!Object.keys(o.enchAvant).length)delete o.enchAvant;}
+    else{o[champ]=0;if(typeChamp)o[typeChamp]='maison';}
+  };
+  if(r1&&!enchLien(r1,k1+'>')){var c1=enchChamps(r1,k1);if(r1[c1.postType]==='enchaine')remettre(r1,k1+'>',c1.post,c1.postType);}
+  if(r2&&!enchLien(r2,k2+'<')){var c2=enchChamps(r2,k2);remettre(r2,k2+'<',c2.pre,null);}
+  [r1,r2].forEach(function(o){if(!o)return;if(o.ench&&!Object.keys(o.ench).length)delete o.ench;try{if(!(estConfieeTout(o)&&!confMien(o)))completerKmAuto(o);}catch(e){}});
+}
+/* Appelé à chaque sauvegarde : un enchaînement qui ne tient plus (course annulée, confiée, déplacée,
+   supprimée, autre véhicule) est défait ; sinon ses km sont remis d'aplomb (le formulaire peut les avoir recalculés). */
+function enchVerifier(){
+  if(!db||!Array.isArray(db.reservations))return;
+  var byId={};db.reservations.forEach(function(r){byId[r.id]=r;});
+  db.reservations.slice().forEach(function(r){
+    if(!r.ench)return;
+    Object.keys(r.ench).forEach(function(cle){
+      if(!r.ench||!r.ench[cle])return;
+      var p=String(r.ench[cle]).split('|'),autre=byId[p[0]],k=cle.charAt(0),sens=cle.charAt(1);
+      var inverse=autre&&autre.ench&&autre.ench[p[1]+(sens==='>'?'<':'>')]===r.id+'|'+k;
+      var L1,L2;
+      if(sens==='>'){L1=enchLegs(r).find(function(L){return L.k===k;});L2=autre?enchLegs(autre).find(function(L){return L.k===p[1];}):null;}
+      else{L1=autre?enchLegs(autre).find(function(L){return L.k===p[1];}):null;L2=enchLegs(r).find(function(L){return L.k===k;});}
+      var ok=inverse&&L1&&L2?enchCompatible(L1,L2,true):null;
+      if(!ok){enchDelier(r,cle);return;}
+      if(sens==='>'){L1.r[L1.post]=0;L1.r[L1.postType]='enchaine';L2.r[L2.pre]=ok.entre;_sansAuto(L1.r,L1.post);_sansAuto(L2.r,L2.pre);}
+    });
+  });
+}
+/* ---------- Affichage ---------- */
+function enchLieuCourt(txt){
+  var t=normTxt(txt);
+  if(/zaventem|bruxelles national|brussels airport|luchthaven/.test(t))return 'Zaventem';
+  if(/(charleroi|gosselies).*(aeroport|airport)|(aeroport|airport).*(charleroi|gosselies)|\bcrl\b/.test(t))return 'Charleroi aéroport';
+  var s=String(txt||'').split(',');return escH((s[1]&&/\d{4}/.test(s[1])?s[1]:s[0]).trim().replace(/^\d{4}\s*/,''));
+}
+function enchHeure(ts){var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+'h'+('0'+d.getMinutes()).slice(-2);}
+function enchJour(ts){return new Date(ts).toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});}
+function enchTexte(x){
+  var L1=x.L1,L2=x.L2,e=enchEconomie(L1,L2,x.entre);
+  var lieu1=enchLieuCourt(L1.txtFin),lieu2=enchLieuCourt(L2.txtDebut);
+  var ecart=x.gapMin>=0?x.gapMin+' min plus tard':'juste à temps';
+  return '<div style="font-size:0.78rem;color:var(--text3);margin-bottom:6px">'+enchJour(L1.fin)+'</div>'
+    +'<div style="font-size:0.9rem;line-height:1.55">Tu arrives à <b>'+lieu1+'</b> vers <b>'+enchHeure(L1.fin)+'</b> avec <b>'+escH(L1.r.clientNom||'—')+'</b>,'
+    +' et tu reprends <b>'+escH(L2.r.clientNom||'—')+'</b> à <b>'+lieu2+'</b> à <b>'+enchHeure(L2.debut)+'</b> ('+ecart+').</div>'
+    +'<div style="font-size:0.95rem;font-weight:700;margin:12px 0 4px">Tu restes sur place entre les deux ?</div>'
+    +(e.km>0?'<div style="font-size:0.82rem;color:var(--green2)">Tu économises environ <b>'+e.km+' km</b>, soit environ <b>'+e.eur+' €</b>.</div>':'');
+}
+function _enchModal(){
+  var m=document.getElementById('m-ench');if(m)return m;
+  m=document.createElement('div');m.className='overlay';m.id='m-ench';
+  m.innerHTML='<div class="modal"><div class="modal-handle"></div><div class="modal-title">🔗 Courses qui s\'enchaînent</div><div id="ench-corps"></div>'
+    +'<div class="modal-actions" style="margin-top:16px"><button class="btn btn-outline btn-full" id="ench-non">Non, je rentre</button><button class="btn btn-gold btn-full" id="ench-oui">✓ Oui, j\'enchaîne</button></div></div>';
+  document.body.appendChild(m);return m;
+}
+/* Pose la question pour chaque enchaînement possible, l'un après l'autre, puis appelle fin() */
+function enchDemander(liste,fin){
+  if(!liste||!liste.length){if(fin)fin();return;}
+  var m=_enchModal(),i=0,change=false;
+  function suivant(){
+    if(i>=liste.length){closeModal('m-ench');if(change){save();try{renderAll();}catch(e){}}if(fin)setTimeout(fin,250);return;}
+    var x=liste[i];g('ench-corps').innerHTML=enchTexte(x);
+    g('ench-oui').onclick=function(){enchAppliquer(x);change=true;try{trackUsage('enchainement-oui');}catch(e){}if(typeof showToast==='function')showToast('🔗 Courses enchaînées');i++;suivant();};
+    g('ench-non').onclick=function(){enchRefuser(x);change=true;try{trackUsage('enchainement-non');}catch(e){}i++;suivant();};
+    openModal('m-ench');
+  }
+  suivant();
+}
+/* Après l'enregistrement d'une course */
+function enchProposer(r,fin){
+  var liste=[];try{liste=enchCandidats(r,0);}catch(e){console.error('enchainement:',e);}
+  enchDemander(liste,fin);
+}
+/* Courses déjà réservées (à partir d'aujourd'hui) */
+function enchChercherAVenir(silencieux){
+  var auj=new Date();auj.setHours(0,0,0,0);
+  var liste=[];try{liste=enchCandidats(null,auj.getTime());}catch(e){console.error('enchainement:',e);}
+  if(!liste.length){if(!silencieux)alert('🔗 Aucun enchaînement possible dans tes courses à venir.');return 0;}
+  enchDemander(liste,null);return liste.length;
+}
+function enchDelierUI(id,cle){
+  var r=(db.reservations||[]).find(function(x){return x.id===id;});if(!r)return;
+  if(!confirm('Annuler l\'enchaînement ?\n\nL\'appli recomptera le retour à la maison et le trajet depuis la maison pour ces deux courses.'))return;
+  enchDelier(r,cle);save();try{renderAll();}catch(e){}try{showDetailRes(id);}catch(e){}
+  if(typeof showToast==='function')showToast('Enchaînement annulé');
+}
+/* Bloc affiché dans le détail d'une course */
+function enchBlocDetail(r){
+  if(!enchActif(r))return '';
+  var h='';
+  Object.keys(r.ench).forEach(function(cle){
+    var p=String(r.ench[cle]).split('|'),o=(db.reservations||[]).find(function(x){return x.id===p[0];});if(!o)return;
+    var L=enchLegs(o).find(function(x){return x.k===p[1];});
+    var quand=L?(cle.charAt(1)==='>'?enchHeure(L.debut):enchHeure(L.fin)):'';
+    var txt=cle.charAt(1)==='>'?'Ensuite, tu reprends <b>'+escH(o.clientNom||'—')+'</b>'+(quand?' à '+quand:'')+' : pas de retour à la maison.'
+      :'Juste avant, tu déposes <b>'+escH(o.clientNom||'—')+'</b>'+(quand?' (arrivée vers '+quand+')':'')+' : pas de trajet depuis la maison.';
+    if(r.type==='ar-diff')txt=(cle.charAt(0)==='R'?'<span style="color:var(--text3)">Retour · </span>':'<span style="color:var(--text3)">Aller · </span>')+txt;
+    h+='<div style="background:rgba(13,184,107,0.10);border:1px solid rgba(13,184,107,0.35);border-radius:var(--radius-sm);padding:8px 10px;margin:6px 0;font-size:0.8rem;line-height:1.5">🔗 '+txt
+      +'<div style="margin-top:6px"><button class="btn btn-ghost btn-xs" onclick="enchDelierUI(\''+r.id+'\',\''+cle+'\')">Annuler l\'enchaînement</button></div></div>';
+  });
+  return h;
+}
+/* Réglage : écart maximum */
+function openEnchReglage(){
+  var m=document.getElementById('m-ench-reg');
+  if(!m){m=document.createElement('div');m.className='overlay';m.id='m-ench-reg';
+    m.innerHTML='<div class="modal"><div class="modal-handle"></div><div class="modal-title">🔗 Courses enchaînées</div>'
+      +'<div style="font-size:0.8rem;color:var(--text2);line-height:1.5;margin-bottom:12px">Quand tu enregistres une course, l\'appli te demande si tu restes sur place quand une dépose et une reprise se suivent au même endroit (moins de '+ENCH_KM_MAX+' km).</div>'
+      +'<div class="fg"><label class="fl">Écart maximum entre les deux (heures)</label><input type="number" class="fi" id="ench-ecart" step="0.5" min="0.5" max="12"></div>'
+      +'<button class="btn btn-outline btn-full" style="margin-bottom:8px" onclick="closeModal(\'m-ench-reg\');setTimeout(function(){enchChercherAVenir(false);},250)">Chercher dans mes courses à venir</button>'
+      +'<div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal(\'m-ench-reg\')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveEnchReglage()">Enregistrer</button></div></div>';
+    document.body.appendChild(m);}
+  g('ench-ecart').value=enchEcartMaxH();openModal('m-ench-reg');
+}
+function saveEnchReglage(){var v=parseFloat(g('ench-ecart').value);if(!isFinite(v)||v<=0||v>12){alert('Indique un écart entre 0,5 et 12 heures.');return;}db.settings.enchEcartH=v;save();closeModal('m-ench-reg');majEnchReglageSub();}
+function majEnchReglageSub(){var s=g('p-ench-sub');if(s)s.textContent='Je te demande si moins de '+String(enchEcartMaxH()).replace('.',',')+' h entre dépose et reprise';}
+/* Une seule fois après la mise à jour : proposer les enchaînements dans les courses déjà réservées */
+(function(){
+  function essai(n){
+    try{
+      if(db.settings.enchScanFait){majEnchReglageSub();return;}
+      var pin=document.getElementById('pin-screen');
+      var occupe=(pin&&getComputedStyle(pin).display!=='none')||document.querySelector('.overlay.open');
+      if(occupe){if(n<20)setTimeout(function(){essai(n+1);},4000);return;}
+      db.settings.enchScanFait=true;save();majEnchReglageSub();
+      enchChercherAVenir(true);
+    }catch(e){console.error('enchainement scan:',e);}
+  }
+  setTimeout(function(){essai(0);},6000);
+  setTimeout(majEnchReglageSub,500);
+})();
+</script>
+
 </body>
 </html>
