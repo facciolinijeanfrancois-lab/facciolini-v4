@@ -1291,6 +1291,7 @@ function fixDb(){
   if(!db.kmReels)db.kmReels=[];
   if(!db.clients)db.clients=[];
   if(!db.partnerSoldes)db.partnerSoldes=[];
+  if(!db.partnerAjust)db.partnerAjust=[];
   if(!db.partnerMoisMasques)db.partnerMoisMasques={};
   if(!db.settings.homeAddress||!db.settings.homeAddress.lat)db.settings.homeAddress=HOME_DEFAULT;
   /* Anciennes coordonnées par défaut (centre de Binche, ~7 km d'écart) → vraies coordonnées de la Rue Saint-Eloi */
@@ -1729,7 +1730,7 @@ function getCommissionsMois(m,y){
 function normNom(s){return String(s||'').trim().toLowerCase();}
 function isVip(nom){const n=normNom(nom);return db.reservations.filter(r=>normNom(r.clientNom)===n&&r.statut!=='annule').length>=db.settings.vip.seuil;}
 function cntRes(nom){const n=normNom(nom);return db.reservations.filter(r=>normNom(r.clientNom)===n&&r.statut!=='annule').length;}
-function calcPartnerSoldes(){const s={};db.partners.forEach(p=>{s[p.nom]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};});db.reservations.filter(r=>r.statut!=='annule'&&estConfiee(r)).forEach(r=>{if(!s[r.confieA])s[r.confieA]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};s[r.confieA].confNet+=confDu(r);s[r.confieA].courses.push(r);});db.reservations.filter(r=>r.statut!=='annule').forEach(r=>{if(!r.source||r.source==='direct')return;if(!s[r.source])s[r.source]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};if(r.partnerType==='commission'&&!r.commissionPayee)s[r.source].commissionsDues+=parseFloat(r.commission||0);else if(r.partnerType==='prepaye'&&!r.facturePaye)s[r.source].aFacturer+=parseFloat(r.prix||0);s[r.source].courses.push(r);});return s;}
+function calcPartnerSoldes(){const s={};db.partners.forEach(p=>{s[p.nom]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};});db.reservations.filter(r=>r.statut!=='annule'&&estConfiee(r)).forEach(r=>{if(!s[r.confieA])s[r.confieA]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};s[r.confieA].confNet+=confDu(r);s[r.confieA].courses.push(r);});db.reservations.filter(r=>r.statut!=='annule').forEach(r=>{if(!r.source||r.source==='direct')return;if(!s[r.source])s[r.source]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};if(r.partnerType==='commission'&&!r.commissionPayee)s[r.source].commissionsDues+=parseFloat(r.commission||0);else if(r.partnerType==='prepaye'&&!r.facturePaye)s[r.source].aFacturer+=parseFloat(r.prix||0);s[r.source].courses.push(r);});(db.partnerAjust||[]).forEach(a=>{if(a.regle)return;if(!s[a.partenaire])s[a.partenaire]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};s[a.partenaire].ajNet=(s[a.partenaire].ajNet||0)+(parseFloat(a.montant)||0);});return s;}
 function getInastiAlerte(){const now=new Date();const y=now.getFullYear();for(const e of [{label:'T1',m:3,j:31},{label:'T2',m:6,j:31},{label:'T3',m:9,j:31},{label:'T4',m:12,j:31}]){const d=new Date(y,e.m-1,e.j);const diff=Math.round((d-now)/86400000);if(diff>=0&&diff<=45)return{label:e.label,date:d.toLocaleDateString('fr-BE',{day:'2-digit',month:'long'}),diff};}return null;}
 let pinBuf='';
 function pp(v){if(v==='C'){pinBuf='';updDots();return;}if(v==='D'){pinBuf=pinBuf.slice(0,-1);updDots();return;}if(pinBuf.length>=4)return;pinBuf+=v;updDots();if(pinBuf.length===4)setTimeout(checkPin,120);}
@@ -2133,10 +2134,48 @@ function coursesPartMois(nom,key){
   return (db.reservations||[]).filter(function(r){return r.statut!=='annule'&&(r.confieA===nom||r.source===nom)&&moisKeyRes(r)===key;})
     .sort(function(a,b){return ((a.dateAller||'')+(a.heure||'')).localeCompare((b.dateAller||'')+(b.heure||''));});
 }
+/* Corrections manuelles (ex. course oubliée) : montant + = il me doit, − = je lui dois */
+function ajustPartMois(nom,key){return (db.partnerAjust||[]).filter(function(a){return a.partenaire===nom&&a.mois===key;});}
 function bilanPartMois(nom,key){
-  var L=coursesPartMois(nom,key),ouvert=0,total=0,nbOuv=0;
+  var L=coursesPartMois(nom,key),A=ajustPartMois(nom,key),ouvert=0,total=0,nbOuv=0;
   L.forEach(function(r){var m=montantPartCourse(r,nom);total+=m;if(!coursePartReglee(r,nom)){ouvert+=m;nbOuv++;}});
-  return {courses:L,ouvert:Math.round(ouvert*100)/100,total:Math.round(total*100)/100,regle:L.length>0&&nbOuv===0};
+  A.forEach(function(a){var m=parseFloat(a.montant)||0;total+=m;if(!a.regle){ouvert+=m;nbOuv++;}});
+  return {courses:L,ajust:A,nb:L.length+A.length,ouvert:Math.round(ouvert*100)/100,total:Math.round(total*100)/100,regle:(L.length+A.length)>0&&nbOuv===0};
+}
+function ouvrirAjustPart(id){
+  var s0=window._partSel;if(!s0)return;
+  var a=id?(db.partnerAjust||[]).find(function(x){return x.id===id;}):null;
+  g('pa-id').value=a?a.id:'';
+  g('pa-montant').value=a?Math.abs(parseFloat(a.montant)||0):'';
+  g('pa-motif').value=a?(a.motif||''):'';
+  var sens=a&&(parseFloat(a.montant)||0)<0?'moins':'plus';g('pa-sens').value=sens;
+  var ch=g('pa-sens-chips');if(ch)ch.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('active',c.dataset.v===sens);});
+  var y=+s0.key.slice(0,4),m=+s0.key.slice(5,7)-1;
+  g('pa-sous').textContent=s0.nom+' · '+MOIS[m]+' '+y+(a&&a.regle?' · déjà réglée':'');
+  g('pa-suppr').style.display=a?'':'none';
+  closeModal('m-part-mois');openModal('m-part-ajust');
+  setTimeout(function(){try{g('pa-montant').focus();}catch(e){}},150);
+}
+function fermerAjustPart(){closeModal('m-part-ajust');renderPartMois();openModal('m-part-mois');}
+function enregistrerAjustPart(){
+  var s0=window._partSel;if(!s0)return;
+  var v=parseFloat(String(g('pa-montant').value).replace(',','.'));
+  if(!(v>0)){alert('Indique un montant (par exemple 10).');return;}
+  var motif=String(g('pa-motif').value||'').trim();
+  if(!motif){alert('Indique le motif (par exemple : course du 12/11 oubliée).');return;}
+  v=Math.round(v*100)/100;if(g('pa-sens').value==='moins')v=-v;
+  if(!db.partnerAjust)db.partnerAjust=[];
+  var id=g('pa-id').value,a=id?db.partnerAjust.find(function(x){return x.id===id;}):null;
+  if(a){a.montant=v;a.motif=motif;}
+  else db.partnerAjust.push({id:genId(),partenaire:s0.nom,mois:s0.key,montant:v,motif:motif,date:dateLocale(),regle:false});
+  save();renderAll();fermerAjustPart();
+  if(typeof showToast==='function')showToast('✏️ Correction enregistrée');
+}
+function supprimerAjustPart(){
+  var id=g('pa-id').value;if(!id)return;
+  if(!confirm('Supprimer cette correction ?'))return;
+  db.partnerAjust=(db.partnerAjust||[]).filter(function(x){return x.id!==id;});
+  save();renderAll();fermerAjustPart();
 }
 function cleMois(m,y){return y+'-'+String(m+1).padStart(2,'0');}
 function texteSolde(nom,v){return v>0?nom+' te doit':(v<0?'Tu dois à '+nom:'Soldé');}
@@ -2146,14 +2185,14 @@ function renderPartners(){
   var key=cleMois(curMonth,curYear),ouv=[],reg=[],sans=[],plus=0,moins=0;
   db.partners.forEach(function(p){
     var b=bilanPartMois(p.nom,key);
-    if(!b.courses.length){sans.push(p.nom);return;}
+    if(!b.nb){sans.push(p.nom);return;}
     if(b.regle||Math.abs(b.ouvert)<0.005)reg.push({p:p,b:b});else{ouv.push({p:p,b:b});if(b.ouvert>0)plus+=b.ouvert;else moins+=-b.ouvert;}
   });
   var ini=function(n){var w=String(n).trim().split(/\s+/);return ((w[0]||'')[0]||'').toUpperCase()+(w.length>1?((w[1]||'')[0]||'').toUpperCase():'');};
   var ligne=function(x,regle){
-    var n=x.b.courses.length,v=x.b.ouvert;
-    var droite=regle?'<span style="font-size:0.78rem;font-weight:800;color:var(--green2)">✓ réglé</span>':'<span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:1rem;color:'+(v>0?'var(--green2)':'var(--red2)')+'">'+fmt(Math.abs(v))+'</b><span style="font-size:0.7rem;color:var(--text2)">'+(v>0?(x.b.courses.every(function(r){return coursePartReglee(r,x.p.nom)||r.partnerType==='prepaye';})?'à facturer':'te doit'):'tu lui dois')+'</span></span>';
-    return '<button class="part-ligne" data-nom="'+escH(x.p.nom)+'" onclick="ouvrirPartMois(this.dataset.nom)"><span class="part-ini">'+escH(ini(x.p.nom))+'</span><span class="plus-txt"><b>'+escH(x.p.nom)+'</b><span>'+n+' course'+(n>1?'s':'')+'</span></span>'+droite+'</button>';
+    var n=x.b.courses.length,na=x.b.ajust.length,v=x.b.ouvert;
+    var droite=regle?'<span style="font-size:0.78rem;font-weight:800;color:var(--green2)">✓ réglé</span>':'<span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:1rem;color:'+(v>0?'var(--green2)':'var(--red2)')+'">'+fmt(Math.abs(v))+'</b><span style="font-size:0.7rem;color:var(--text2)">'+(v>0?(x.b.courses.length&&x.b.courses.every(function(r){return coursePartReglee(r,x.p.nom)||r.partnerType==='prepaye';})&&!x.b.ajust.some(function(a){return !a.regle;})?'à facturer':'te doit'):'tu lui dois')+'</span></span>';
+    return '<button class="part-ligne" data-nom="'+escH(x.p.nom)+'" onclick="ouvrirPartMois(this.dataset.nom)"><span class="part-ini">'+escH(ini(x.p.nom))+'</span><span class="plus-txt"><b>'+escH(x.p.nom)+'</b><span>'+n+' course'+(n>1?'s':'')+(na?' · '+na+' correction'+(na>1?'s':''):'')+'</span></span>'+droite+'</button>';
   };
   var h='<div class="card acc-mois" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><div class="acc-k">On te doit</div><div style="font-size:1.4rem;font-weight:900;color:#4ade80">'+fmt(plus)+'</div></div><div><div class="acc-k">Tu dois</div><div style="font-size:1.4rem;font-weight:900;color:#fca5a5">'+fmt(moins)+'</div></div></div>';
   if(ouv.length)h+='<div class="plus-label">À régler</div><div class="plus-list">'+ouv.map(function(x){return ligne(x,false);}).join('')+'</div>';
@@ -2174,11 +2213,14 @@ function renderPartMois(){
   var y=+key.slice(0,4),m=+key.slice(5,7)-1;sv('pm-titre',nom);sv('pm-mois',MOIS[m]+' '+y);
   var bm=g('pm-modifier');if(bm)bm.onclick=function(){closeModal('m-part-mois');if(p)openPartnerModal(p.id);};
   var b=bilanPartMois(nom,key),h='';
-  if(!b.courses.length)h+='<div class="card" style="text-align:center;color:var(--text2);font-size:0.85rem">Aucune course avec '+escH(nom)+' en '+MOIS[m].toLowerCase()+'.</div>';
+  if(!b.nb)h+='<div class="card" style="text-align:center;color:var(--text2);font-size:0.85rem">Aucune course avec '+escH(nom)+' en '+MOIS[m].toLowerCase()+'.</div>';
   else{
     h+='<div class="card" style="padding:4px 14px">'+b.courses.map(function(r){
       var v=montantPartCourse(r,nom),ok=coursePartReglee(r,nom);
       return '<div class="pm-ligne" data-id="'+r.id+'" onclick="closeModal(\'m-part-mois\');showDetailRes(this.dataset.id)"><span class="plus-txt"><b>'+new Date(r.dateAller+'T12:00').toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit'})+' · '+escH(r.clientNom||'Client')+'</b><span>'+escH(libellePartCourse(r,nom))+'</span></span><span style="display:flex;flex-direction:column;align-items:flex-end"><b style="color:'+(v>=0?'var(--green2)':'var(--red2)')+'">'+(v>0?'+':(v<0?'−':''))+fmt(Math.abs(v))+'</b>'+(ok?'<span style="font-size:0.68rem;color:var(--green2)">✓ réglé</span>':'')+'</span></div>';
+    }).join('')+b.ajust.map(function(a){
+      var v=parseFloat(a.montant)||0;
+      return '<div class="pm-ligne" data-id="'+a.id+'" onclick="ouvrirAjustPart(this.dataset.id)"><span class="plus-txt"><b>✏️ Correction</b><span>'+escH(a.motif||'')+'</span></span><span style="display:flex;flex-direction:column;align-items:flex-end"><b style="color:'+(v>=0?'var(--green2)':'var(--red2)')+'">'+(v>0?'+':(v<0?'−':''))+fmt(Math.abs(v))+'</b>'+(a.regle?'<span style="font-size:0.68rem;color:var(--green2)">✓ réglé</span>':'')+'</span></div>';
     }).join('')+'</div>';
     var v=b.regle?0:b.ouvert;
     h+='<div class="card acc-mois" style="display:flex;justify-content:space-between;align-items:center"><div><div class="acc-k">Solde '+(/^[aeiou]/i.test(MOIS[m])?'d\'':'de ')+MOIS[m].toLowerCase()+'</div><div style="font-weight:700;margin-top:2px">'+(b.regle?'Tout est réglé':escH(texteSolde(nom,v)))+'</div></div><div style="font-family:Playfair Display,serif;font-size:1.7rem;font-weight:900;color:'+(b.regle?'#4ade80':(v>=0?'#4ade80':'#fca5a5'))+'">'+(b.regle?'✓':fmt(Math.abs(v)))+'</div></div>';
@@ -2186,11 +2228,12 @@ function renderPartMois(){
     if(!b.regle)h+='<button class="btn btn-green" data-nom="'+escH(nom)+'" data-k="'+key+'" onclick="reglerMoisPartenaire(this.dataset.nom,this.dataset.k);renderPartMois();renderPartners()">✓ Marquer réglé</button>';
     h+='<button class="btn btn-outline" data-nom="'+escH(nom)+'" data-k="'+key+'" onclick="envoyerRelevePart(this.dataset.nom,this.dataset.k)"'+(b.regle?' style="grid-column:1/-1"':'')+'>Envoyer le relevé</button></div>';
   }
+  h+='<button class="btn btn-outline btn-full btn-sm" style="margin-bottom:12px" onclick="ouvrirAjustPart(null)">＋ Correction (course oubliée, erreur…)</button>';
   /* mois précédents (les 6 derniers où il y a eu des courses) */
-  var autres=[];for(var i=1;i<=12&&autres.length<6;i++){var mm=m-i,yy=y;while(mm<0){mm+=12;yy--;}var k2=cleMois(mm,yy),b2=bilanPartMois(nom,k2);if(b2.courses.length)autres.push({k:k2,m:mm,y:yy,b:b2});}
+  var autres=[];for(var i=1;i<=12&&autres.length<6;i++){var mm=m-i,yy=y;while(mm<0){mm+=12;yy--;}var k2=cleMois(mm,yy),b2=bilanPartMois(nom,k2);if(b2.nb)autres.push({k:k2,m:mm,y:yy,b:b2});}
   if(autres.length){
     h+='<div class="plus-label">Mois précédents</div><div class="plus-list">'+autres.map(function(a){
-      var v2=a.b.ouvert;return '<button class="plus-row" style="min-height:48px" data-k="'+a.k+'" onclick="window._partSel.key=this.dataset.k;renderPartMois()"><span class="plus-txt"><b style="font-weight:600">'+MOIS[a.m]+' '+a.y+' · '+a.b.courses.length+' course'+(a.b.courses.length>1?'s':'')+'</b></span>'+(a.b.regle||Math.abs(v2)<0.005?'<span style="font-size:0.78rem;font-weight:800;color:var(--green2)">✓ réglé</span>':'<span style="font-size:0.8rem;font-weight:800;color:'+(v2>0?'var(--green2)':'var(--red2)')+'">'+(v2>0?'te doit ':'tu dois ')+fmt(Math.abs(v2))+'</span>')+'</button>';
+      var v2=a.b.ouvert;return '<button class="plus-row" style="min-height:48px" data-k="'+a.k+'" onclick="window._partSel.key=this.dataset.k;renderPartMois()"><span class="plus-txt"><b style="font-weight:600">'+MOIS[a.m]+' '+a.y+' · '+a.b.courses.length+' course'+(a.b.courses.length>1?'s':'')+(a.b.ajust.length?' + correction':'')+'</b></span>'+(a.b.regle||Math.abs(v2)<0.005?'<span style="font-size:0.78rem;font-weight:800;color:var(--green2)">✓ réglé</span>':'<span style="font-size:0.8rem;font-weight:800;color:'+(v2>0?'var(--green2)':'var(--red2)')+'">'+(v2>0?'te doit ':'tu dois ')+fmt(Math.abs(v2))+'</span>')+'</button>';
     }).join('')+'</div>';
   }
   if(p&&p.tel)h+='<a class="btn btn-ghost btn-full" href="tel:'+escH(p.tel)+'" style="margin-top:4px">📞 Appeler '+escH(nom)+'</a>';
@@ -2202,6 +2245,7 @@ function envoyerRelevePart(nom,key){
   var p=db.partners.find(function(x){return x.nom===nom;}),b=bilanPartMois(nom,key),y=+key.slice(0,4),m=+key.slice(5,7)-1;
   var t='Bonjour '+nom+',\n\nRelevé '+MOIS[m].toLowerCase()+' '+y+' — Facciolini Mobility\n';
   b.courses.forEach(function(r){var v=montantPartCourse(r,nom);t+='\n• '+new Date(r.dateAller+'T12:00').toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit'})+' '+(r.clientNom||'')+' : '+(v>0?'tu me dois ':(v<0?'je te dois ':''))+fmt(Math.abs(v))+(coursePartReglee(r)?' (réglé)':'');});
+  b.ajust.forEach(function(a){var v=parseFloat(a.montant)||0;t+='\n• Correction — '+(a.motif||'')+' : '+(v>0?'tu me dois ':(v<0?'je te dois ':''))+fmt(Math.abs(v))+(a.regle?' (réglé)':'');});
   var v=b.ouvert;t+='\n\n'+(b.regle||Math.abs(v)<0.005?'Tout est réglé pour ce mois. Merci !':(v>0?'Solde : tu me dois '+fmt(v)+'.':'Solde : je te dois '+fmt(-v)+'.'))+'\n\nJean-François';
   var tel=p&&p.tel?String(p.tel).replace(/[^\d+]/g,'').replace(/^0/,'32').replace(/^\+/,''):'';
   if(tel)window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(t),'_blank');
@@ -2436,28 +2480,31 @@ function reglerMoisPartenaire(p,moisKey){
   var coursesCommission=db.reservations.filter(r=>r.source===p&&r.partnerType==='commission'&&!r.commissionPayee&&r.statut!=='annule'&&moisKeyRes(r)===moisKey);
   var coursesPrepaye=db.reservations.filter(r=>r.source===p&&r.partnerType==='prepaye'&&!r.facturePaye&&r.statut!=='annule'&&moisKeyRes(r)===moisKey);
   var coursesConf=db.reservations.filter(r=>r.confieA===p&&!r.confieRegle&&r.statut!=='annule'&&moisKeyRes(r)===moisKey);
-  if(!coursesCommission.length&&!coursesPrepaye.length&&!coursesConf.length)return;
+  var ajusts=(db.partnerAjust||[]).filter(a=>a.partenaire===p&&a.mois===moisKey&&!a.regle);
+  if(!coursesCommission.length&&!coursesPrepaye.length&&!coursesConf.length&&!ajusts.length)return;
   var commissionsDues=coursesCommission.reduce((t,r)=>t+parseFloat(r.commission||0),0);
   var aFacturer=coursesPrepaye.reduce((t,r)=>t+parseFloat(r.prix||0),0);
   var confNet=coursesConf.reduce((t,r)=>t+confDu(r),0);
-  var net=aFacturer-commissionsDues+confNet;
-  var refCourse=coursesPrepaye[0]||coursesCommission[0]||coursesConf[0];
-  var moisLabel=new Date(refCourse.dateAller).toLocaleDateString('fr-BE',{month:'long',year:'numeric'});
+  var ajNet=ajusts.reduce((t,a)=>t+(parseFloat(a.montant)||0),0);
+  var net=Math.round((aFacturer-commissionsDues+confNet+ajNet)*100)/100;
+  var moisLabel=new Date(moisKey+'-01T12:00').toLocaleDateString('fr-BE',{month:'long',year:'numeric'});
   var nbTotal=coursesCommission.length+coursesPrepaye.length+coursesConf.length;
   var msg;
   if(net>0)msg='Confirmer : tu factures '+fmt(net)+' net à '+p+' pour '+moisLabel+' (facture '+fmt(aFacturer)+' − commission '+fmt(commissionsDues)+') ?';
   else if(net<0)msg='Confirmer : tu verses '+fmt(Math.abs(net))+' net à '+p+' pour '+moisLabel+' (commission '+fmt(commissionsDues)+' − facture '+fmt(aFacturer)+') ?';
   else msg='Confirmer : '+p+' pour '+moisLabel+' est soldé (facture et commission s\'annulent) ?';
-  msg+='\n\nCes '+nbTotal+' course(s) seront archivées et ce mois repart à zéro.';
+  if(ajusts.length)msg+='\n(dont correction'+(ajusts.length>1?'s':'')+' : '+(ajNet>=0?'+':'−')+fmt(Math.abs(ajNet))+')';
+  msg+='\n\nCes '+nbTotal+' course(s)'+(ajusts.length?' et '+ajusts.length+' correction(s)':'')+' seront archivées et ce mois repart à zéro.';
   if(!confirm(msg))return;
   if(!db.partnerSoldes)db.partnerSoldes=[];
   var courseIds=coursesCommission.map(r=>r.id).concat(coursesPrepaye.map(r=>r.id)).concat(coursesConf.map(r=>r.id));
-  db.partnerSoldes.push({id:genId(),partenaire:p,type:'net',montant:net,montantFacture:aFacturer,montantCommission:commissionsDues,date:dateLocale(),nbCourses:courseIds.length,courseIds:courseIds});
+  db.partnerSoldes.push({id:genId(),partenaire:p,type:'net',montant:net,montantFacture:aFacturer,montantCommission:commissionsDues,montantCorrection:Math.round(ajNet*100)/100,date:dateLocale(),nbCourses:courseIds.length,courseIds:courseIds,ajIds:ajusts.map(a=>a.id)});
+  ajusts.forEach(a=>{a.regle=true;});
   coursesCommission.forEach(r=>{r.commissionPayee=true;});
   coursesPrepaye.forEach(r=>{r.facturePaye=true;});
   coursesConf.forEach(r=>{r.confieRegle=true;});
   save();renderAll();
-  alert('✅ '+p+' — '+moisLabel+' réglé ('+(net>0?'facturé '+fmt(net):net<0?'versé '+fmt(Math.abs(net)):'soldé')+') — '+nbTotal+' course(s) archivée(s).');
+  alert('✅ '+p+' — '+moisLabel+' réglé ('+(net>0?'facturé '+fmt(net):net<0?'versé '+fmt(Math.abs(net)):'soldé')+') — '+nbTotal+' course(s)'+(ajusts.length?' + '+ajusts.length+' correction(s)':'')+' archivée(s).');
 }
 function basculerMoisRegles(nom){window._partVoirRegles=window._partVoirRegles||{};window._partVoirRegles[nom]=!window._partVoirRegles[nom];renderPartners();}
 /* Remise à zéro d'un partenaire : tout ce qui est passé (jusqu'à aujourd'hui) est considéré comme réglé,
@@ -2468,6 +2515,8 @@ function remettreAZeroPartenaire(id){
   var ouvertes=db.reservations.filter(function(r){return r.source===p.nom&&r.statut!=='annule'&&(r.dateAller||'')<=auj&&((r.partnerType==='commission'&&!r.commissionPayee)||(r.partnerType==='prepaye'&&!r.facturePaye));});
   var confOuv=db.reservations.filter(function(r){return r.confieA===p.nom&&(r.dateAller||'')<=auj&&confDu(r)!==0;});
   var confN=confOuv.reduce(function(t,r){return t+confDu(r);},0);
+  var moisAuj=auj.slice(0,7),ajOuv=(db.partnerAjust||[]).filter(function(a){return a.partenaire===p.nom&&!a.regle&&(a.mois||'')<=moisAuj;});
+  var ajN=ajOuv.reduce(function(t,a){return t+(parseFloat(a.montant)||0);},0);
   var comm=ouvertes.filter(function(r){return r.partnerType==='commission';}).reduce(function(t,r){return t+parseFloat(r.commission||0);},0);
   var fact=ouvertes.filter(function(r){return r.partnerType==='prepaye';}).reduce(function(t,r){return t+parseFloat(r.prix||0);},0);
   var msg='🔄 Remettre '+p.nom+' à zéro ?\n\nLa fiche repartira d\'aujourd\'hui : l\'historique et les anciens mois ne s\'afficheront plus (tout reste dans tes Finances).';
@@ -2479,19 +2528,23 @@ function remettreAZeroPartenaire(id){
   if(confOuv.length){
     msg+='\n\n⚠️ '+confOuv.length+' course(s) confiée(s) pas encore réglée(s) : '+(confN>=0?'il te doit '+fmt(confN):'tu lui dois '+fmt(-confN));
   }
-  if(ouvertes.length||confOuv.length){
+  if(ajOuv.length){
+    msg+='\n\n⚠️ '+ajOuv.length+' correction(s) pas encore réglée(s) : '+(ajN>=0?'il te doit '+fmt(ajN):'tu lui dois '+fmt(-ajN));
+  }
+  if(ouvertes.length||confOuv.length||ajOuv.length){
     msg+='\n\nElles seront considérées comme RÉGLÉES. Continue seulement si c\'est vrai.';
   }
   msg+='\n\nLes courses à venir ne changent pas. Tu peux annuler ensuite.';
   if(!confirm(msg))return;
   if(!db.partnerSoldes)db.partnerSoldes=[];
-  db.partnerSoldes.push({id:genId(),partenaire:p.nom,type:'reset',montant:Math.round((fact-comm+confN)*100)/100,date:auj,nbCourses:ouvertes.length,
+  db.partnerSoldes.push({id:genId(),partenaire:p.nom,type:'reset',montant:Math.round((fact-comm+confN+ajN)*100)/100,date:auj,ajIds:ajOuv.map(function(a){return a.id;}),nbCourses:ouvertes.length,
     commIds:ouvertes.filter(function(r){return r.partnerType==='commission';}).map(function(r){return r.id;}),
     factIds:ouvertes.filter(function(r){return r.partnerType==='prepaye';}).map(function(r){return r.id;}),
     confIds:confOuv.map(function(r){return r.id;}),
     courseIds:ouvertes.map(function(r){return r.id;}).concat(confOuv.map(function(r){return r.id;})),precedent:p.resetDepuis||''});
   ouvertes.forEach(function(r){if(r.partnerType==='commission')r.commissionPayee=true;else r.facturePaye=true;});
   confOuv.forEach(function(r){r.confieRegle=true;});
+  ajOuv.forEach(function(a){a.regle=true;});
   p.resetDepuis=auj;
   save();renderAll();try{renderPartners();}catch(e){}
   if(typeof showToast==='function')showToast('🔄 '+p.nom+' remis à zéro');
@@ -2504,6 +2557,7 @@ function annulerRemiseAZero(id){
     (e.commIds||[]).forEach(function(cid){var r=db.reservations.find(function(x){return x.id===cid;});if(r)r.commissionPayee=false;});
     (e.factIds||[]).forEach(function(cid){var r=db.reservations.find(function(x){return x.id===cid;});if(r)r.facturePaye=false;});
     (e.confIds||[]).forEach(function(cid){var r=db.reservations.find(function(x){return x.id===cid;});if(r)r.confieRegle=false;});
+    (e.ajIds||[]).forEach(function(cid){var a=(db.partnerAjust||[]).find(function(x){return x.id===cid;});if(a)a.regle=false;});
     if(e.precedent)p.resetDepuis=e.precedent;else delete p.resetDepuis;
     L.splice(i,1);
   }else delete p.resetDepuis;
@@ -4640,6 +4694,7 @@ function savePartner(){
       db.reservations.forEach(function(r){if(r.source===oldNom){r.source=p.nom;nbSync++;}if(r.confieA===oldNom){r.confieA=p.nom;nbSync++;}});
       if(nbSync>0)console.log('[FM] '+nbSync+' réservation(s) mises à jour pour partenaire renommé.');
       (db.partnerSoldes||[]).forEach(function(h){if(h.partenaire===oldNom)h.partenaire=p.nom;});
+      (db.partnerAjust||[]).forEach(function(a){if(a.partenaire===oldNom)a.partenaire=p.nom;});
       if(db.partnerMoisMasques&&db.partnerMoisMasques[oldNom]){db.partnerMoisMasques[p.nom]=db.partnerMoisMasques[oldNom];delete db.partnerMoisMasques[oldNom];}
     }
   } else db.partners.push(p);
@@ -6875,7 +6930,7 @@ var FB_CFG={
   messagingSenderId:"301767310737",
   appId:"1:301767310737:web:9cdc543c3cbb6262b5ee30"
 };
-var ITEM_KEYS=['reservations','clients','carburant','frais','charges','entretien','favAddresses','partners','partnerSoldes'];
+var ITEM_KEYS=['reservations','clients','carburant','frais','charges','entretien','favAddresses','partners','partnerSoldes','partnerAjust'];
 var EXTRA_KEYS=['fm_campagnes','fm_avis_demandes'];
 var LS_SHADOW='fm_sync_shadow',LS_UID='fm_sync_uid',LS_DEV='fm_sync_device',LS_LAST='fm_sync_last',LS_EMAIL='fm_sync_email',LS_PROMPT='fm_sync_propose',LS_TMAX='fm_sync_tmax';
 var BACKUP_EVERY=7*86400000,BACKUP_KEEP=4,PART_SIZE=700000,BATCH_MAX=400;
@@ -7432,6 +7487,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div id="pm-contenu"></div>
 <div class="modal-actions" style="margin-top:12px"><button class="btn btn-outline btn-full" onclick="closeModal('m-part-mois')">Fermer</button></div>
 </div></div>
+<!-- CORRECTION MANUELLE PARTENAIRE -->
+<div class="overlay" id="m-part-ajust"><div class="modal">
+<div class="modal-handle"></div><div class="modal-title">✏️ Correction</div>
+<div class="modal-subtitle" id="pa-sous"></div>
+<input type="hidden" id="pa-id">
+<div class="fg"><label class="fl">Sens</label>
+<div class="chips" id="pa-sens-chips"><div class="chip active" data-v="plus" onclick="selectChip(this,'pa-sens','plus')">Il me doit</div><div class="chip" data-v="moins" onclick="selectChip(this,'pa-sens','moins')">Je lui dois</div></div>
+<input type="hidden" id="pa-sens" value="plus"></div>
+<div class="fg"><label class="fl">Montant (€)</label><input type="number" class="fi" id="pa-montant" inputmode="decimal" step="0.01" min="0" placeholder="10"></div>
+<div class="fg"><label class="fl">Motif</label><input type="text" class="fi" id="pa-motif" placeholder="Ex. course du 12/11 oubliée, commission"></div>
+<div class="modal-actions"><button class="btn btn-outline btn-full" onclick="fermerAjustPart()">Annuler</button><button class="btn btn-gold btn-full" onclick="enregistrerAjustPart()">Enregistrer</button></div>
+<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-xs" id="pa-suppr" style="color:var(--red2)" onclick="supprimerAjustPart()">Supprimer cette correction</button></div>
+</div></div>
 <!-- QR CODE DE PAIEMENT -->
 <div class="overlay" id="m-qr-reglages"><div class="modal">
 <div class="modal-handle"></div><div class="modal-title">&#x1f4b3; Paiement par QR code</div>
@@ -7562,7 +7630,7 @@ function carteEncaisser(r,options){
 
 function renderPlus(){
   var el=g('plus-part-badge');if(!el)return;var net=0;
-  try{var s0=calcPartnerSoldes();Object.keys(s0).forEach(function(k){var x=s0[k];net+=(x.confNet||0)+(x.aFacturer||0)-(x.commissionsDues||0);});}catch(e){}
+  try{var s0=calcPartnerSoldes();Object.keys(s0).forEach(function(k){var x=s0[k];net+=(x.confNet||0)+(x.ajNet||0)+(x.aFacturer||0)-(x.commissionsDues||0);});}catch(e){}
   el.innerHTML=Math.abs(net)>=0.01?'<span style="font-size:0.72rem;font-weight:700;border-radius:10px;padding:4px 8px;'+(net>0?'color:#15803d;background:#e3f5e8">+':'color:#b91c1c;background:#fdecec">')+fmt(net)+'</span>':'';
 }
 function renderEncaisser(){
