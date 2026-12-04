@@ -7937,7 +7937,8 @@ window.FMDemandes={ouvrir:ouvrir,creer:creer,refuser:refuser,acceptee:acceptee,v
      X = 'A' (aller, ou tout l'A/R même jour) ou 'R' (retour d'un A/R à date différente)
    Réponses « Non » gardées dans r.enchNon pour ne pas reposer la même question.
    ============================================================ */
-var ENCH_KM_MAX=10;      /* les deux lieux à moins de 10 km l'un de l'autre */
+var ENCH_KM_PROCHE=10;   /* moins de 10 km entre la dépose et la reprise : toujours proposé */
+var ENCH_KM_MAX=30;      /* jusqu'à 30 km : proposé si c'est nettement plus court que de rentrer à la maison (04/12/2026) */
 var ENCH_AVANCE_MIN=20;  /* tolérance : la reprise peut être un peu avant l'arrivée estimée */
 var ENCH_GARDE_H=12;     /* un enchaînement déjà confirmé reste valable jusqu'à 12h d'écart */
 function enchEcartMaxH(){var v=parseFloat(db.settings&&db.settings.enchEcartH);return isFinite(v)&&v>0?v:3;}
@@ -7981,6 +7982,12 @@ function enchCompatible(L1,L2,garde){
   var gap=(L2.debut-L1.fin)/60000,maxH=garde?ENCH_GARDE_H:enchEcartMaxH();
   if(gap<-ENCH_AVANCE_MIN||gap>maxH*60)return null;
   var d=kmRoute(L1.cFin,L2.cDebut);if(d>ENCH_KM_MAX)return null;
+  if(d>ENCH_KM_PROCHE){
+    var home=db.settings&&db.settings.homeAddress,H=home&&home.lat?{lat:home.lat,lon:home.lon}:null;
+    if(!H)return null;
+    var parMaison=kmRoute(L1.cFin,H)+kmRoute(H,L2.cDebut);
+    if(!(d<parMaison*0.5))return null;
+  }
   return {gapMin:Math.round(gap),entre:Math.round(d*10)/10};
 }
 function enchEconomie(L1,L2,entre){
@@ -8144,7 +8151,7 @@ function openEnchReglage(){
   var m=document.getElementById('m-ench-reg');
   if(!m){m=document.createElement('div');m.className='overlay';m.id='m-ench-reg';
     m.innerHTML='<div class="modal"><div class="modal-handle"></div><div class="modal-title">🔗 Courses enchaînées</div>'
-      +'<div style="font-size:0.8rem;color:var(--text2);line-height:1.5;margin-bottom:12px">Quand tu enregistres une course, l\'appli te demande si tu restes sur place quand une dépose et une reprise se suivent au même endroit (moins de '+ENCH_KM_MAX+' km).</div>'
+      +'<div style="font-size:0.8rem;color:var(--text2);line-height:1.5;margin-bottom:12px">Quand tu enregistres une course, l\'appli te demande si tu restes sur place quand une dépose et une reprise se suivent tout près (moins de '+ENCH_KM_PROCHE+' km), ou jusqu\'à '+ENCH_KM_MAX+' km quand c\'est nettement plus court que de rentrer à la maison.</div>'
       +'<div class="fg"><label class="fl">Écart maximum entre les deux (heures)</label><input type="number" class="fi" id="ench-ecart" step="0.5" min="0.5" max="12"></div>'
       +'<button class="btn btn-outline btn-full" style="margin-bottom:8px" onclick="closeModal(\'m-ench-reg\');setTimeout(function(){enchChercherAVenir(false);},250)">Chercher dans mes courses à venir</button>'
       +'<div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal(\'m-ench-reg\')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveEnchReglage()">Enregistrer</button></div></div>';
@@ -8157,11 +8164,11 @@ function majEnchReglageSub(){var s=g('p-ench-sub');if(s)s.textContent='Je te dem
 (function(){
   function essai(n){
     try{
-      if(db.settings.enchScanFait){majEnchReglageSub();return;}
+      if(db.settings.enchScanFait2){majEnchReglageSub();return;}
       var pin=document.getElementById('pin-screen');
       var occupe=(pin&&getComputedStyle(pin).display!=='none')||document.querySelector('.overlay.open');
       if(occupe){if(n<20)setTimeout(function(){essai(n+1);},4000);return;}
-      db.settings.enchScanFait=true;save();majEnchReglageSub();
+      db.settings.enchScanFait=true;db.settings.enchScanFait2=true;save();majEnchReglageSub();
       enchChercherAVenir(true);
     }catch(e){console.error('enchainement scan:',e);}
   }
