@@ -529,7 +529,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   </div>
 </div>
 <div class="page" id="page-clients">
-  <div class="sec" style="padding-top:8px"><span class="sec-title">Clients</span><div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="openCampagne()">&#128227; Campagne</button><button class="btn btn-gold btn-sm" onclick="openClientModal(null)">+ Nouveau</button></div></div>
+  <div class="sec" style="padding-top:8px"><span class="sec-title">Clients</span><div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="openContacts()">&#128242; Contacts</button><button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="openCampagne()">&#128227; Campagne</button><button class="btn btn-gold btn-sm" onclick="openClientModal(null)">+ Nouveau</button></div></div>
   <div style="margin-bottom:8px"><div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap"><div class="chip active chip-csort" onclick="setClientSort('alpha',this)">A&#x2192;Z</div><div class="chip chip-csort" onclick="setClientSort('courses',this)">+ Courses</div><div class="chip chip-csort" onclick="setClientSort('ca',this)">+ CA</div><div class="chip chip-csort" onclick="setClientSort('recent',this)">R&#xe9;cents</div></div><input type="text" class="fi" id="client-search" placeholder="&#x1f50d; Rechercher..." oninput="renderClients()" style="padding:11px 14px"></div>
   <div id="clients-list"></div>
 </div>
@@ -571,7 +571,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 <div class="page" id="page-params">
   <div id="backup-alert" style="display:none;background:rgba(240,112,32,0.1);border:1px solid rgba(240,112,32,0.3);border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:0.8rem;color:var(--orange2);font-weight:600"></div>
   <div class="sec" style="padding-top:8px"><span class="sec-title">R&#xe9;glages</span></div>
-  <details class="rg"><summary><span class="plus-txt"><b>Mon entreprise</b><span>Adresse, véhicules, entretien, charges fixes</span></span><span class="rg-fl">&#x25be;</span></summary>
+  <details class="rg"><summary><span class="plus-txt"><b>Mon entreprise</b><span>Adresse, véhicules, échéances, charges fixes</span></span><span class="rg-fl">&#x25be;</span></summary>
   <div class="rg-corps">
   <div class="stitle">Mon profil</div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label">Adresse maison</div><div class="sitem-sub" id="p-home">Rue Saint-Eloi 173, Carni&#xe8;res</div></div><button class="btn btn-outline btn-sm" onclick="openModal('m-home')">Modifier</button></div>
@@ -579,9 +579,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="stitle">V&#xe9;hicules</div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label" id="p-v1-name">&#x1f697; <span class="veh-nom-0">Seat Leon</span></div><div class="sitem-sub" id="p-v1-sub"></div></div><button class="btn btn-outline btn-sm" onclick="openVehicleModal(0)">Modifier</button></div>
   <div class="sitem"><div class="sitem-left"><div class="sitem-label" id="p-v2-name">&#x1f690; <span class="veh-nom-1">Talento</span></div><div class="sitem-sub" id="p-v2-sub"></div></div><button class="btn btn-outline btn-sm" onclick="openVehicleModal(1)">Modifier</button></div>
-  <div class="stitle">Entretien v&#xe9;hicule</div>
+  <div class="stitle">&#xc9;ch&#xe9;ances (contr&#xf4;le technique&#x2026;)</div>
   <div id="entretien-list"></div>
-  <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="openModal('m-entretien')">+ Ajouter entretien</button>
+  <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="openModal('m-entretien')">+ Ajouter une &#xe9;ch&#xe9;ance</button>
   <div class="stitle">Charges fixes mensuelles</div>
   <div id="charges-list"></div>
   <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="openModal('m-charge')">+ Ajouter charge</button>
@@ -1156,7 +1156,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 <div class="overlay" id="m-tarifs"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Tarification</div><div class="fg"><label class="fl">Rayon local (km)</label><input type="number" class="fi" id="t-rayon" placeholder="Ex: 30"></div><div class="fg"><label class="fl">Tarif court (&#x20ac;/km)</label><input type="number" class="fi" id="t-court" step="0.01" placeholder="1.40"></div><div class="fg"><label class="fl">Tarif long (&#x20ac;/km)</label><input type="number" class="fi" id="t-long" step="0.01" placeholder="1.50"></div><div class="fg"><label class="fl">Prix minimum (&#x20ac;)</label><input type="number" class="fi" id="t-min" step="0.5" placeholder="50"></div><div class="fg"><label class="fl">Arrondi au (&#x20ac;)</label><input type="number" class="fi" id="t-round" step="1" placeholder="5"></div><div class="fg"><label class="fl">Suppl&#xe9;ment camionnette (&#x20ac;)</label><input type="number" class="fi" id="t-camion" step="0.5" placeholder="20"></div><div class="fg"><label class="fl">R&#xe9;duction automatique A/R (&#x20ac;)</label><input type="number" class="fi" id="t-remise-ar" step="0.5" placeholder="10"></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-tarifs')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveTarifs()">Enregistrer</button></div></div></div>
 <div class="overlay" id="m-vip"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Programme VIP</div><div class="fr"><div class="fg"><label class="fl">Seuil (courses)</label><input type="number" class="fi" id="vip-seuil" min="1"></div><div class="fg"><label class="fl">R&#xe9;duction (%)</label><input type="number" class="fi" id="vip-reduc" min="1" max="50"></div></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-vip')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveVip()">Enregistrer</button></div></div></div>
 <div class="overlay" id="m-charge"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Charge fixe mensuelle</div><div class="fg"><label class="fl">Nom</label><input type="text" class="fi" id="ch-nom" placeholder="Ex: Assurance TL..."></div><div class="fg"><label class="fl">Montant mensuel (&#x20ac;)</label><input type="number" class="fi" id="ch-montant" step="0.01"></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-charge')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveCharge()">Enregistrer</button></div></div></div>
-<div class="overlay" id="m-entretien"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Entretien v&#xe9;hicule</div><div class="fg"><label class="fl">Type</label><input type="text" class="fi" id="ent-type" placeholder="Ex: Vidange, Pneus..."></div><div class="fr"><div class="fg"><label class="fl">Km actuel</label><input type="number" class="fi" id="ent-km-last" placeholder="Ex: 54000"></div><div class="fg"><label class="fl">Intervalle (km)</label><input type="number" class="fi" id="ent-intervalle" placeholder="Ex: 15000"></div></div><div class="fg"><label class="fl">Prochain entretien (date)</label><input type="date" class="fi" id="ent-date"></div><div class="fg"><label class="fl">Notes</label><textarea class="ft" id="ent-notes"></textarea></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-entretien')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveEntretien()">Enregistrer</button></div></div></div>
+<div class="overlay" id="m-entretien"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Nouvelle &#xe9;ch&#xe9;ance</div><div class="fg"><label class="fl">Type</label><input type="text" class="fi" id="ent-type" placeholder="Ex: Contr&#xf4;le technique"></div><div class="fg"><label class="fl">&#xc0; faire avant le</label><input type="date" class="fi" id="ent-date"></div><div class="fg"><label class="fl">Notes</label><textarea class="ft" id="ent-notes"></textarea></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-entretien')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveEntretien()">Enregistrer</button></div></div></div>
 <div class="overlay" id="m-fav"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Adresse favorite</div><div class="fg"><label class="fl">Nom court</label><input type="text" class="fi" id="fav-nom" placeholder="Ex: Zaventem BRU"></div><div class="fg"><label class="fl">Adresse compl&#xe8;te</label><div class="ac-wrap"><input type="text" class="fi" id="fav-adresse" placeholder="Tapez l'adresse..." autocomplete="off" oninput="acSearch(this,'ac-fav','fav-addr')"><input type="hidden" id="fav-lat"><input type="hidden" id="fav-lon"><div class="ac-drop" id="ac-fav"></div></div></div><div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-fav')">Annuler</button><button class="btn btn-gold btn-full" onclick="saveFavAddr()">Enregistrer</button></div></div></div>
 <div class="overlay" id="m-sync"><div class="modal"><div class="modal-handle"></div><div class="modal-title">&#x2601;&#xfe0f; Synchronisation cloud</div><div id="sync-body"></div><button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="closeModal('m-sync')">Fermer</button></div></div>
 <div class="overlay" id="m-sync-choix"><div class="modal"><div class="modal-handle"></div><div class="modal-title">Premi&#xe8;re synchronisation</div><div id="sync-choix-body"></div></div></div>
@@ -1211,6 +1211,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <button class="btn btn-outline btn-sm" id="dc-edit-btn">Modifier</button>
   <button class="btn btn-red btn-sm" id="dc-del-btn">Supprimer</button>
 </div>
+</div></div>
+
+<div class="overlay" id="m-contacts"><div class="modal">
+<div class="modal-handle"></div><div class="modal-title">Clients vers mes contacts</div>
+<input type="file" id="ct-file" accept=".vcf,text/vcard,text/x-vcard" style="display:none" onchange="ctFichier(event)">
+<div id="ct-contenu"></div>
+<div class="modal-actions"><button class="btn btn-outline" style="width:100%" onclick="closeModal('m-contacts')">Fermer</button></div>
 </div></div>
 
 <div class="overlay" id="m-note-frais"><div class="modal">
@@ -1294,7 +1301,7 @@ var USAGE_LABELS={
   'page:clients':'👥 Page Clients','page:partners':'🤝 Page Partenaires','page:params':'⚙️ Page Paramètres',
   'rappel:aller':'💬 Rappel client (aller)','rappel:retour':'🛬 Rappel client (retour)',
   'arret-intermediaire':'👥➕ Arrêt intermédiaire (2ème passager)',
-  'export-ics':'📅 Export calendrier (ICS)','export-vcard':'📇 Export contact (vCard)',
+  'export-ics':'📅 Export calendrier (ICS)','export-vcard':'📇 Export contact (vCard)','export-contacts':'📇 Export des clients manquants',
   'avis-google':'⭐ Demande d\'avis Google',
   'partenaire-solder-mois':'🤝 Régler partenaire (net, par mois)',
   'reservation-nouvelle':'➕ Nouvelle réservation','reservation-modifiee':'✏️ Réservation modifiée',
@@ -1555,6 +1562,8 @@ function moisActif(m,y){
   const t=new Date(y,m+1,0,23,59).getTime();
   return db.reservations.some(r=>r.dateAller&&new Date(r.dateAller).getTime()<=t)||db.carburant.some(c=>c.date&&new Date(c.date).getTime()<=t)||db.frais.some(f=>f.date&&new Date(f.date).getTime()<=t);
 }
+/* Corrections partenaires du mois : + = il me doit (recette), − = je lui dois (dépense) */
+function getAjustMois(m,y){var k=cleMois(m,y);return Math.round((db.partnerAjust||[]).filter(function(a){return a.mois===k;}).reduce(function(t,a){return t+(parseFloat(a.montant)||0);},0)*100)/100;}
 function getResultatMois(m,y){
   const recettes=getCAMois(m,y);
   const carbu=getMonthCarb(m,y).reduce((s,c)=>s+(parseFloat(c.prix)||0),0);
@@ -1562,9 +1571,10 @@ function getResultatMois(m,y){
   const charges=moisActif(m,y)?db.charges.reduce((s,c)=>s+(parseFloat(c.montant)||0),0):0;
   const pp=getPeagesParkingMois(m,y);
   const chauffeur=getChauffeurMois(m,y);
-  const depenses=carbu+frais+charges+pp+chauffeur,benef=recettes-depenses;
+  const ajust=getAjustMois(m,y);
+  const depenses=carbu+frais+charges+pp+chauffeur,benef=recettes-depenses+ajust;
   const pct=(db.settings.provisionPct||40)/100;
-  return {recettes,carbu,frais,charges,pp,chauffeur,depenses,benef,pct,provision:Math.max(0,benef)*pct,caBrut:getCABrutMois(m,y)};
+  return {recettes,carbu,frais,charges,pp,chauffeur,ajust,depenses,benef,pct,provision:Math.max(0,benef)*pct,caBrut:getCABrutMois(m,y)};
 }
 function getResultatAnnee(y,mMax){
   const t={recettes:0,depenses:0,benef:0,caBrut:0,pct:(db.settings.provisionPct||40)/100};
@@ -1614,6 +1624,7 @@ function renderResultat(cible,detail){
     if(r.chauffeur>0)h+=ligne('− Chauffeur (avec ton véhicule)',fmt(r.chauffeur),';padding-left:8px;font-size:0.76rem');
   }
   h+=ligne('− Dépenses réelles',fmt(r.depenses));
+  if(r.ajust)h+=ligne((r.ajust>0?'+':'−')+' Corrections partenaires',fmt(Math.abs(r.ajust)));
   h+='<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);margin-top:4px;font-size:0.95rem"><span style="font-weight:700">= Bénéfice du mois</span><b style="color:'+col(r.benef)+'">'+fmt(r.benef)+'</b></div>';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:var(--radius-sm);padding:10px 12px;margin-top:6px"><span style="font-size:0.85rem;font-weight:700">🏦 À mettre de côté ('+pc+' %)</span><span style="font-size:1.15rem;font-weight:900;color:var(--gold)">'+fmt(r.provision)+'</span></div>';
   h+='<div style="font-size:0.7rem;color:var(--text3);margin-top:4px">Pour l\'impôt et le rattrapage INASTI — sur un compte épargne séparé.</div>';
@@ -1906,14 +1917,7 @@ function renderDash(){
   if(kmReel===null)alerts.push('<div class="alert alert-blue" style="cursor:pointer" onclick="openKmModal()">📍 Relevé compteur non saisi pour '+MOIS[curMonth]+' — Cliquez ici</div>');
   const inasti=getInastiAlerte();
   if(inasti)alerts.push('<div class="alert alert-purple">💼 INASTI '+inasti.label+' — Due avant le '+inasti.date+' (dans '+inasti.diff+'j)</div>');
-  db.entretien.filter(e=>e.date&&(new Date(e.date)-today2)/86400000<30&&(new Date(e.date)-today2)/86400000>=0).forEach(e=>alerts.push('<div class="alert alert-red">🔧 '+e.type+' à prévoir avant le '+new Date(e.date).toLocaleDateString('fr-BE')+'!</div>'));
-  // Alertes entretien basées sur km
-  const kmAnSeat=getYearKm(curYear);
-  db.entretien.filter(e=>e.intervalle&&e.intervalle>0).forEach(e=>{
-    const kmFait=parseFloat(e.kmLast||0);const kmRestant=e.intervalle-(kmAnSeat-kmFait);
-    if(kmRestant>0&&kmRestant<3000)alerts.push('<div class="alert alert-orange">🔧 '+e.type+' dans ~'+Math.round(kmRestant)+' km !</div>');
-    else if(kmRestant<=0)alerts.push('<div class="alert alert-red">🔧 '+e.type+' dépassé de '+Math.round(Math.abs(kmRestant))+' km !</div>');
-  });
+const _auj=dateLocale();db.entretien.filter(e=>e.date&&(new Date(e.date)-today2)/86400000<30).forEach(e=>{const _d=new Date(e.date+'T12:00').toLocaleDateString('fr-BE');alerts.push('<div class="alert alert-red">📋 '+escH(e.type)+(e.date<_auj?' : date dépassée ('+_d+')':' à prévoir avant le '+_d)+'</div>');});
   const resAlerteB=getMonthResAller(curMonth,curYear);const sc=resAlerteB.filter(r=>getBenef(r)<0);if(sc.length)alerts.push('<div class="alert alert-red" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center" onclick="voirCoursesNegatives('+curMonth+','+curYear+')"><span>⚠️ '+sc.length+' course'+(sc.length>1?'s':'')+' avec bénéfice négatif</span><span style="white-space:nowrap;text-decoration:underline">Voir '+(sc.length>1?'lesquelles':'laquelle')+' &#x203a;</span></div>');
   const al=g('d-alerts');if(al)al.innerHTML=alerts.join('');
   const bars=[];for(let i=5;i>=0;i--){let m=curMonth-i,y=curYear;if(m<0){m+=12;y--;}const gv=getEncaisseMois(m,y);bars.push({m:MOIS_S[m],g:gv,cur:i===0});}
@@ -2659,8 +2663,9 @@ function renderParams(){try{afficherTvaReglages();}catch(e){}try{majQrReglagesSu
   var today=new Date();
   var el=document.getElementById('entretien-list');
   if(el){
-    if(!db.entretien.length){el.innerHTML='<div style="color:var(--text3);font-size:0.82rem;padding:8px 2px">Aucun entretien</div>';}
-    else{var ehtml='';db.entretien.forEach(function(e){var urgent=e.date&&(new Date(e.date)-today)/86400000<30&&(new Date(e.date)-today)/86400000>=0;ehtml+='<div class="entretien-item '+(urgent?'entretien-urgent':'')+'">';ehtml+='<div><div style="font-weight:600;font-size:0.88rem">🔧 '+e.type+'</div>';ehtml+='<div style="font-size:0.73rem;color:var(--text3)">'+(e.intervalle?e.intervalle.toLocaleString()+'km · ':'')+(e.date?'Avant le '+new Date(e.date).toLocaleDateString('fr-BE'):'')+'</div></div>';ehtml+='<button class="btn btn-red btn-xs" data-id="'+e.id+'" onclick="var id=this.dataset.id;db.entretien=db.entretien.filter(function(x){return x.id!==id;});save();renderParams();">✕</button></div>';});el.innerHTML=ehtml;}
+    var echs=db.entretien.filter(function(e){return e.date;});
+    if(!echs.length){el.innerHTML='<div style="color:var(--text3);font-size:0.82rem;padding:8px 2px">Aucune échéance</div>';}
+    else{var ehtml='';echs.forEach(function(e){var urgent=(new Date(e.date)-today)/86400000<30;ehtml+='<div class="entretien-item '+(urgent?'entretien-urgent':'')+'">';ehtml+='<div><div style="font-weight:600;font-size:0.88rem">📋 '+escH(e.type)+'</div>';ehtml+='<div style="font-size:0.73rem;color:var(--text3)">'+(e.date?'Avant le '+new Date(e.date).toLocaleDateString('fr-BE'):'')+'</div></div>';ehtml+='<button class="btn btn-red btn-xs" data-id="'+e.id+'" onclick="var id=this.dataset.id;db.entretien=db.entretien.filter(function(x){return x.id!==id;});save();renderParams();">✕</button></div>';});el.innerHTML=ehtml;}
   }
   var fl=document.getElementById('fav-list');
   if(fl){
@@ -3331,6 +3336,15 @@ function saveReservationCore(){
   }catch(e){console.error('garde distance:',e);}
 
   try{
+    var _dr=r.type==='ar-diff'?r.dateRetour:(r.type==='ar-jour'?r.dateAller:'');
+    if(_dr&&r.heureRetour&&r.dateAller&&(_dr+'T'+r.heureRetour)<(r.dateAller+'T'+(r.heure||'00:00'))){
+      if(!confirm('⚠️ RETOUR AVANT L\'ALLER\n\nAller : '+calQuand(r.dateAller,r.heure)+'\nRetour : '+calQuand(_dr,r.heureRetour)+'\n\nVérifie les dates et les heures : elles sont peut-être inversées.\n\nEnregistrer quand même ?')){
+        if(saveBtn)saveBtn.disabled=false;return;
+      }
+    }
+  }catch(e){console.error('garde retour:',e);}
+
+  try{
     var _cf=detecterConflits(r,editId);
     if(_cf.length){
       var _grave=_cf.some(function(x){return x.type==='chevauchement';});
@@ -3351,6 +3365,8 @@ function saveReservationCore(){
   if(confSec){confSec.style.display='block';}
   setTimeout(()=>{const fs=g('res-form-scroll');if(fs)fs.scrollTop=fs.scrollHeight;},150);
   const saveBtnClose=g('res-btn-save');if(saveBtnClose){saveBtnClose.disabled=false;saveBtnClose.textContent='✓ Fermer';saveBtnClose.onclick=function(){closeModal('m-res');saveBtnClose.textContent='✓ Enregistrer';saveBtnClose.onclick=saveReservation;};}
+  /* Date ou heure changée : le calendrier du téléphone ne suit pas tout seul */
+  if(editId){const _cal=calChangements(existingR,r);if(_cal)setTimeout(()=>alert(_cal),350);}
   /* Course existante confiée à un partenaire (ou date changée) : on propose tout de suite le rappel de la veille */
   if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
   /* Courses enchaînées : on demande d'abord, puis la suite habituelle (calendrier, rappels) */
@@ -3385,7 +3401,7 @@ function msgConfirmation(r,vip){
   var type=r.type||'aller',rec=r.service==='recuperation',arT=type==='ar-diff'||type==='ar-jour';
   var prix=parseFloat(r.prix)||0,comm=r.partnerType==='commission'?(parseFloat(r.commission)||0):0,acompte=parseFloat(r.acompte)||0;
   var netS=Math.max(0,prix-comm),encA=type==='ar-diff'?(acompte>0?Math.min(acompte,netS):Math.round(netS/2*100)/100):netS,encR=type==='ar-diff'?Math.max(0,Math.round((netS-encA)*100)/100):0;
-  var m=T.bj+' '+(r.clientNom||'').trim()+' 👋\n\n✅ *'+T.conf+'*\n\n';
+  var m=T.bj+' '+nomClient(r.clientNom)+' 👋\n\n✅ *'+T.conf+'*\n\n';
   m+=(rec?'🛬':'✈️')+' *'+(rec?(arT?T.arrAR:T.ret1):T.aller)+'*\n';
   m+='📅 '+jour(r.dateAller,r.heure)+'\n';
   m+='🚗 '+T.dep+sep+(r.depart||'—')+'\n';
@@ -3620,7 +3636,7 @@ function showDetailRes(id){
   var dawb=g('dr-avis-wa-btn');
   var dasb=g('dr-avis-sms-btn');
   var nom=r.clientNom||r.client||'';
-  var prenom=nom.split(' ')[0]||'';
+  var prenom=nomClient(nom);
   var dest=r.destination||r.arrivee||'';
   var langA=r.langue||'fr';
   var lienGoogle='https://share.google/AJ8pUSSMmgaNqLw43';
@@ -3670,7 +3686,7 @@ function showDetailRes(id){
   var dssb=g('dr-stop-sms-btn');
   if(dswb&&dssb){
     if(r.stopTel&&r.stopNom){
-      var prenom2=r.stopNom.split(' ')[0]||r.stopNom;
+      var prenom2=nomClient(r.stopNom);
       var lang2=r.langue||'fr';
       var msgStop2='';
       var dest2=r.arrivee||'';
@@ -3808,8 +3824,11 @@ function ajouterVehicule(id){
 function setStatut(id,statut){
   var r=db.reservations.find(function(x){return x.id===id;});
   if(!r)return;
+  var _avant=r.statut||'';
   r.statut=statut;
   save();
+  if(statut==='annule'&&_avant!=='annule')calRappel(calTrajets(r),'Course annulée : enlève-la aussi de ton calendrier.');
+  else if(_avant==='annule'&&statut!=='annule')calRappel(calTrajets(r),'Course rétablie : vérifie qu\'elle est bien dans ton calendrier.');
   // Mettre à jour le badge dans le modal sans le fermer
   var labels={confirme:'✓ Confirmée',enroute:'🚗 En route',termine:'✅ Terminée',annule:'❌ Annulée','':'↺ Course rétablie'};
   try{majBoutonsStatut(r);}catch(e){}
@@ -3828,9 +3847,13 @@ function setStatut(id,statut){
 }
 function buildMsgRappel(r,sens,joursForces){
   var isRetour=sens==='retour'&&r.type==='ar-diff'&&r.dateRetour;
-  var lang=r.langue||'fr';
+  var lang=r.langue||'fr',LOC=lang==='en'?'en-GB':(lang==='nl'?'nl-BE':'fr-BE');
+  var dansJours=function(n){
+    if(lang==='en')return n===0?'today':n===1?'tomorrow':'in '+n+' days';
+    if(lang==='nl')return n===0?'vandaag':n===1?'morgen':'over '+n+' dagen';
+    return n===0?'aujourd\'hui':n===1?'demain':'dans '+n+' jours';};
   var date=new Date(r.dateAller);
-  var dateStr=date.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+  var dateStr=date.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
   var heure=r.heure||'';
   var dep=r.depart||'';
   var arr=r.arrivee||'';
@@ -3841,72 +3864,72 @@ function buildMsgRappel(r,sens,joursForces){
   if(r.paiement==='prepaye'||r.partnerType==='prepaye'||(r.paiement==='virement'&&r.vmtRecu))solde=0;
   var diff=Math.round((date.setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);
   if(typeof joursForces==='number')diff=joursForces;
-  var quand=diff===0?'aujourd\'hui':diff===1?'demain':'dans '+diff+' jours';
+  var quand=dansJours(diff);
   var msg='';
   if(lang==='en'){
-    msg='Hello '+escH(r.clientNom)+' 👋\n\n';
+    msg='Hello '+nomClient(r.clientNom)+' 👋\n\n';
     msg+='Just a reminder for your transfer '+quand+':\n\n';
     msg+='📅 '+dateStr+' at '+heure+'\n';
     msg+='🚗 Pickup: '+dep+'\n';
     msg+='📍 Drop-off: '+arr+'\n';
-    if(r.vol)msg+='✈️ Flight: '+escH(r.vol)+'\n';
-    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Return pickup same day: '+r.heureRetour+(r.volRetour?' (flight '+escH(r.volRetour)+')':'')+'\n';
+    if(r.vol)msg+='✈️ Flight: '+String(r.vol)+'\n';
+    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Return pickup same day: '+r.heureRetour+(r.volRetour?' (flight '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Balance to pay on arrival: '+fmt(solde)+'\n';
     msg+='\nSee you soon!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Thank you for your loyalty! Loyalty rate (-'+db.settings.vip.reduc+'%) applied.':'');
   } else if(lang==='nl'){
-    msg='Hallo '+escH(r.clientNom)+' 👋\n\n';
+    msg='Hallo '+nomClient(r.clientNom)+' 👋\n\n';
     msg+='Herinnering voor uw transfer '+quand+':\n\n';
     msg+='📅 '+dateStr+' om '+heure+'\n';
     msg+='🚗 Ophalen: '+dep+'\n';
     msg+='📍 Bestemming: '+arr+'\n';
-    if(r.vol)msg+='✈️ Vlucht: '+escH(r.vol)+'\n';
-    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Terugreis ophalen zelfde dag: '+r.heureRetour+(r.volRetour?' (vlucht '+escH(r.volRetour)+')':'')+'\n';
+    if(r.vol)msg+='✈️ Vlucht: '+String(r.vol)+'\n';
+    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Terugreis ophalen zelfde dag: '+r.heureRetour+(r.volRetour?' (vlucht '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Saldo te betalen bij aankomst: '+fmt(solde)+'\n';
     msg+='\nTot binnenkort!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Bedankt voor uw trouw! Loyaliteitstarief (-'+db.settings.vip.reduc+'%) toegepast.':'');
   } else {
-    msg='Bonjour '+escH(r.clientNom)+' 👋\n\n';
+    msg='Bonjour '+nomClient(r.clientNom)+' 👋\n\n';
     msg+='Petit rappel pour votre transfert '+quand+' :\n\n';
     msg+='📅 '+dateStr+' à '+heure+'\n';
     msg+='🚗 Départ : '+dep+'\n';
     msg+='📍 Arrivée : '+arr+'\n';
-    if(r.vol)msg+='✈️ Vol : '+escH(r.vol)+'\n';
-    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Récupération retour (même jour) : '+r.heureRetour+(r.volRetour?' (vol '+escH(r.volRetour)+')':'')+'\n';
+    if(r.vol)msg+='✈️ Vol : '+String(r.vol)+'\n';
+    if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Récupération retour (même jour) : '+r.heureRetour+(r.volRetour?' (vol '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Solde à régler à l\'arrivée : '+fmt(solde)+'\n';
     msg+='\nÀ bientôt !\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Merci pour votre fidélité ! Tarif fidélité (-'+db.settings.vip.reduc+'%) appliqué.':'');
   }
   if(isRetour){
     var dateRet2=new Date(r.dateRetour);
-    var dateRetStr=dateRet2.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+    var dateRetStr=dateRet2.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});
     var heureRet=r.heureRetour||'';
     var depRet=r.departRetour||r.arrivee||'';
     var arrRet=r.arriveeRetour||r.depart||'';
     var diffRet=Math.round((new Date(r.dateRetour).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);
     if(typeof joursForces==='number')diffRet=joursForces;
-    var quandRet=diffRet===0?'aujourd\'hui':diffRet===1?'demain':'dans '+diffRet+' jours';
+    var quandRet=dansJours(diffRet);
     if(lang==='en'){
-      msg='Hello '+escH(r.clientNom)+' 👋\n\nJust a reminder for your return transfer '+quandRet+':\n\n';
+      msg='Hello '+nomClient(r.clientNom)+' 👋\n\nJust a reminder for your return transfer '+quandRet+':\n\n';
       msg+='📅 '+dateRetStr+(heureRet?' at '+heureRet:'')+'\n';
       msg+='🛫 Departure: '+depRet+'\n';
       msg+='🏠 Drop-off: '+arrRet+'\n';
-      if(r.volRetour)msg+='✈️ Return flight: '+escH(r.volRetour)+'\n';
+      if(r.volRetour)msg+='✈️ Return flight: '+String(r.volRetour)+'\n';
       msg+='\n📢 Once you have collected your luggage, please send me a message — I\'ll meet you at our agreed meeting point.\n';
       if(solde>0)msg+='\n💶 Balance to pay on arrival: '+fmt(solde)+'\n';
       msg+='\nSee you soon!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Thank you for your loyalty! Loyalty rate (-'+db.settings.vip.reduc+'%) applied.':'');
     } else if(lang==='nl'){
-      msg='Hallo '+escH(r.clientNom)+' 👋\n\nHerinnering voor uw terugreis '+quandRet+':\n\n';
+      msg='Hallo '+nomClient(r.clientNom)+' 👋\n\nHerinnering voor uw terugreis '+quandRet+':\n\n';
       msg+='📅 '+dateRetStr+(heureRet?' om '+heureRet:'')+'\n';
       msg+='🛫 Vertrek: '+depRet+'\n';
       msg+='🏠 Bestemming: '+arrRet+'\n';
-      if(r.volRetour)msg+='✈️ Terugvlucht: '+escH(r.volRetour)+'\n';
+      if(r.volRetour)msg+='✈️ Terugvlucht: '+String(r.volRetour)+'\n';
       msg+='\n📢 Zodra u uw bagage hebt opgehaald, stuur mij een berichtje — ik kom u ophalen op onze afgesproken ontmoetingsplaats.\n';
       if(solde>0)msg+='\n💶 Saldo te betalen bij aankomst: '+fmt(solde)+'\n';
       msg+='\nTot binnenkort!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Bedankt voor uw trouw! Loyaliteitstarief (-'+db.settings.vip.reduc+'%) toegepast.':'');
     } else {
-      msg='Bonjour '+escH(r.clientNom)+' 👋\n\nPetit rappel pour votre retour '+quandRet+' :\n\n';
+      msg='Bonjour '+nomClient(r.clientNom)+' 👋\n\nPetit rappel pour votre retour '+quandRet+' :\n\n';
       msg+='📅 '+dateRetStr+(heureRet?' à '+heureRet:'')+'\n';
       msg+='🛫 Départ de : '+depRet+'\n';
       msg+='🏠 Arrivée à : '+arrRet+'\n';
-      if(r.volRetour)msg+='✈️ Vol retour : '+escH(r.volRetour)+'\n';
+      if(r.volRetour)msg+='✈️ Vol retour : '+String(r.volRetour)+'\n';
       msg+='\n📢 Dès que vous avez récupéré vos bagages, envoyez-moi un message — je vous rejoins directement au point de rendez-vous convenu.\n';
       if(solde>0)msg+='\n💶 Solde à régler à l\'arrivée : '+fmt(solde)+'\n';
       msg+='\nÀ bientôt !\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Merci pour votre fidélité ! Tarif fidélité (-'+db.settings.vip.reduc+'%) appliqué.':'');
@@ -4535,7 +4558,7 @@ function exportCoursesSupprimees(res,cle){
 }
 /* ===== CORBEILLE (30 jours) ===== */
 function versCorbeille(kind,items){if(!Array.isArray(db.corbeille))db.corbeille=[];const now=new Date().toISOString();(items||[]).forEach(it=>{if(it)db.corbeille.push({kind,item:JSON.parse(JSON.stringify(it)),del:now});});}
-function supprimerCourses(ids){const S=new Set(ids);versCorbeille('reservation',db.reservations.filter(r=>S.has(r.id)));db.reservations=db.reservations.filter(r=>!S.has(r.id));}
+function supprimerCourses(ids){const S=new Set(ids);let _cal=[];db.reservations.filter(r=>S.has(r.id)&&r.statut!=='annule').forEach(r=>{_cal=_cal.concat(calTrajets(r));});calRappel(_cal,'Course supprimée : enlève-la aussi de ton calendrier.');versCorbeille('reservation',db.reservations.filter(r=>S.has(r.id)));db.reservations=db.reservations.filter(r=>!S.has(r.id));}
 function ouvrirCorbeille(){
   const ex=g('m-corbeille-dyn');if(ex)ex.remove();
   const L=(db.corbeille||[]).slice().sort((a,b)=>b.del.localeCompare(a.del));
@@ -4667,70 +4690,176 @@ function showDetailClient(id){
   window._currentClientId=id;
   openModal('m-detail-client');
 }
-function exportVCF(){
-  trackUsage('export-vcard');
-  const id=window._currentClientId;
-  if(!id)return;
-  const c=db.clients.find(x=>x.id===id);
+/* ===== CONTACTS : fiche(s) client vers le répertoire (vCard), sans doublons =====
+   Une app web n'a pas le droit de lire le répertoire du téléphone : pour éviter les doublons,
+   on compare avec un fichier .vcf exporté depuis Contacts (Mac ou iPhone). Rien n'est envoyé sur internet. */
+var CT_PRENOMS=new Set(('adam adele adrian adriano adrien agnes aksel alain alan albert alberte alessandro alessia alessio alexandra alexandre alexia alexis alfonso alfred alice aline alison alyssa amandine amelia amelie ana anais andre andrea andreas andree angel angela angele angelina angeline angelique angelo anissa anita ann anna annabelle anne annick annie anthony antoine antonella antonietta antonin antonino antonio ariane arlette armand arnaud arthur astrid audrey aurelie aurelien aurore axel axelle '
++'baptiste barbara bart bastien beatrice belinda benedicte benito benjamin benoit bernadette bernard bernardo bertrand bianca boris brigitte brenno bruno calogero camille capucine carine carla carlo carlos carmela carmelo carmello carmen carole carolina caroline cassandra cataldo catherine cathy cecile cecilia cedric celia celina celine chantal charlene charles charlotte chiara chloe chris christel christelle christian christiane christina christine christophe christopher chrystelle cindy claire clara claude claudia claudine claudio clement clementine colette colin concetta coralie corentin corinne cristina crocetta cynthia cyril '
++'damien daniel daniela daniele danielle danny dany dario david davide davidee deborah delphine demetrio denis denise desislava diana didier diego dimitri dirk dolores domenico dominique domitien donatella dora dorian dorie dorothee dylan eddy edith edouard elena eleonore elia eliane elias elie elio elisa elisabeth elise ella elodie elsa emanuele emeline emilie emilien emma emmanuel emmanuelle enzo eric erica erik ernest estelle esther ethan etienne eugene eva eve eveline evelyne fabian fabien fabienne fabio fabrice fabrizio fanny fatima felicia felix ferdinand fernand fernando filippo fiona flavien flavio floriane floriano florence florent florian france francesca francesco francine francis franck franco francois francoise frank frankie franz fred freddy frederic frederique '
++'gabriel gabriella gabrielle gaetan gaetano gaston gauthier genevieve geoffrey geoffroy george georges georgette gerald gerard geraldine germaine ghislain ghislaine giacomo gianni gilbert gilles gillian gino giovanna giovanni giovannina gisele giulia giuseppe giuseppina giusepina gregory guangmin guillaume guirec gustave guy gwenaelle hafsa halima hans hedwige helene henri henriette herve hind hugo hugues ian ibrahim ilona ines ingrid irene iris isabella isabelle ivan jacqueline jacques james jan jason jasmine jasmyne jean jeanine jeanne jeannine jennifer jenny jeremie jeremy jerome jessica jessy jo joachim joan joel joelle joey johan johanna johanne john johnny jonas jonathan jordan jose josephine joseph josette josiane joyce juan jules julia julian julie julien juliette justin justine kai karel karen karim karin karine karl katherine kathleen kathy katia kelly ken kenny kevin kim kitti koen kurt kylian '
++'laeticia laetitia lara latifa laura laure laurence laurent laurie lea leandro leila leo leon leonard leonardo leone lieke lillah lily lina linda lionel lisa lise lison livia loic lola loretta lorenzo loris lou louis louise luc luca lucas lucia lucie lucien lucienne lucio lucy ludivine ludovic luigi luis lydia lydie mackenzie mad madeleine mael maelle magali malvin manon manuel manuela marc marcel marcelle marco margaux margot marguerite maria mariangela marianne marie marine mario marion marise marjorie mark marlene martin martine maryline maryse massimo mathias mathieu mathilde matteo matthias matthieu maud maurice mauro maxime medhi mehdi melanie melina melinda melissa michael michel michele micheline michelle mickael miguel mike mohamed mohammed monica monika monique morgan morgane muriel myriam '
++'nadege nadia nadine nancy naomi natacha natalia nathalie nathan nella nele nicola nicolas nicole nina noa noah noel noemie nora norbert nurten oceane odette olga olivia olivier ophelie orlando ornella oscar pablo paco pamela paola paolo pascal pascale pascaline patricia patrick patrizia paul paula paulette pauline pedro peggy perrine peter petra philip philippe pierre pierrette pietro pino pollen priscilla quentin rachel rafael raffaele raphael raymond raymonde rebecca regine regis remi remy renato renaud rene renee ricardo riccardo richard rita robert roberta roberto robin rocco roger romain roman romeo romuald ronald rosalie rosario rose rosetta roxane ruben rudi rudy sabine sabrina sacha salvatore sam samantha samira samuel sandra sandrine sandro sandy sara sarah sebastien selena sephora serena serge sergio severine sevket silvia silvio simon simone sofia sonia sophia sophie stefan stefania stefano stephan stephane stephanie stephen steve steven suzanne sven sylvain sylvia sylviane sylvie '
++'tania tatiana teresa theo theodore therese thibault thierry thomas tiffany tim timothy tiziana tobias tom tomas tommy tony tristan ugo ulrich valentin valentina valentine valerie valerio vanessa vera veronique vincent vincenza vincenzo viorel virginie vito vittoria vittorio viviane walter wendy werner wesley william willy wout xavier yana yann yannick yasmine yolande yoann youssef yvan yves yvette yvon yvonne zoe').split(' '));
+function ctPlat(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function ctEstPrenom(mot){var m=ctPlat(mot);return CT_PRENOMS.has(m)||(m.indexOf('-')>0&&CT_PRENOMS.has(m.split('-')[0]));}
+/* "CHARLOTTE" -> "Charlotte", "roland" -> "Roland" ; les mots déjà bien écrits ne bougent pas */
+function ctCasse(mot){
+  if(mot.length<2)return mot;
+  if(mot===mot.toUpperCase()&&mot.length>2)return mot.toLowerCase().replace(/(^|[-'’])(\S)/g,function(_,a,b){return a+b.toUpperCase();});
+  if(mot===mot.toLowerCase()&&/^[a-zà-ÿ]/.test(mot))return mot.charAt(0).toUpperCase()+mot.slice(1);
+  return mot;
+}
+/* Sépare prénom et nom. L'habitude est "Nom Prénom" ; on inverse seulement si le 1er mot est un prénom connu et pas le dernier. */
+function ctNomPrenom(nom){
+  var net=String(nom||'').replace(/\s+/g,' ').trim(),p=net.split(' ');
+  if(!net)return{prenom:'',nom:''};
+  if(/[&()\/.\d]/.test(net))return{prenom:'',nom:net};          /* société, "M.Michel"… : on garde tel quel */
+  if(p.length===1)return ctEstPrenom(p[0])?{prenom:ctCasse(p[0]),nom:''}:{prenom:'',nom:ctCasse(p[0])};
+  if(ctEstPrenom(p[0])&&(!ctEstPrenom(p[p.length-1])||(p.length>2&&/^(de|di|da|del|della|der|den|van|von|la|le|el|o)$/i.test(p[1]))))return{prenom:ctCasse(p[0]),nom:p.slice(1).map(ctCasse).join(' ')};
+  return{prenom:ctCasse(p[p.length-1]),nom:p.slice(0,-1).map(ctCasse).join(' ')};
+}
+/* Même numéro quelle que soit l'écriture : 0471…, +32 471…, 0032471…, +32 (0)471… */
+function ctTelCle(t){
+  var s=String(t||'').replace(/^tel:/i,'').split(/[;,]/)[0].replace(/\(0\)/g,'').replace(/[^\d+]/g,'');
+  if(s.charAt(0)==='+')s=s.replace(/\+/g,'');
+  else if(s.indexOf('00')===0)s=s.slice(2);
+  else if(s.charAt(0)==='0')s='32'+s.slice(1);
+  else if(/^4\d{8}$/.test(s))s='32'+s;
+  if(/^(32|33)0/.test(s))s=s.slice(0,2)+s.slice(3);
+  return s.length>=8?s:'';
+}
+function ctMailCle(m){return String(m||'').trim().toLowerCase();}
+function ctNomCle(n){return ctPlat(String(n||'').replace(/\([^)]*\)/g,' ')).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ');}
+function ctEsc(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\;').replace(/,/g,'\\,');}
+function ctVcard(c,o){
+  o=o||{};
+  var np=ctNomPrenom(c.nom),L=['BEGIN:VCARD','VERSION:3.0'];
+  L.push('N:'+ctEsc(np.nom)+';'+ctEsc(np.prenom)+';;;');
+  L.push('FN:'+ctEsc((np.prenom+' '+np.nom).trim()));
+  (o.tels||[c.tel]).forEach(function(t){var k=ctTelCle(t);if(k)L.push('TEL;TYPE=CELL:+'+k);else if(t)L.push('TEL;TYPE=CELL:'+String(t).replace(/[^\d+]/g,''));});
+  if(c.email)L.push('EMAIL;TYPE=INTERNET:'+String(c.email).trim());
+  if(c.adresse)L.push('ADR;TYPE=HOME:;;'+ctEsc(c.adresse)+';;;;');
+  var n=cntRes(c.nom),note='Client Facciolini Mobility';
+  if(isVip(c.nom))note+=' — VIP ⭐';
+  if(n>0)note+=' ('+n+' course'+(n>1?'s':'')+')';
+  if(c.langue&&c.langue!=='fr')note+=' — Langue : '+c.langue.toUpperCase();
+  if(o.aussi&&o.aussi.length)note+=' — Même numéro : '+o.aussi.join(', ');
+  if(c.notes)note+=' — '+c.notes;
+  L.push('NOTE:'+ctEsc(note),'ORG:Client Facciolini Mobility','END:VCARD');
+  return L.join('\r\n')+'\r\n';
+}
+/* Lit un fichier .vcf : numéros, e-mails et noms déjà présents */
+function ctLireVcf(txt){
+  var r={tels:new Set(),mails:new Set(),noms:new Set(),fiches:0};
+  txt=String(txt||'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'');
+  txt.split('\n').forEach(function(l){
+    var i=l.indexOf(':');if(i<0)return;
+    var cle=l.slice(0,i).replace(/^[^.;:]+\./,'').split(';')[0].toUpperCase(),val=l.slice(i+1).trim();
+    if(cle==='BEGIN'&&/^vcard$/i.test(val))r.fiches++;
+    else if(cle==='TEL'){var k=ctTelCle(val);if(k)r.tels.add(k);}
+    else if(cle==='EMAIL'){if(val)r.mails.add(ctMailCle(val));}
+    else if(cle==='FN'){var n=ctNomCle(val.replace(/\\([,;\\])/g,'$1'));if(n)r.noms.add(n);}
+  });
+  return r;
+}
+/* Trie les clients de l'app : à ajouter / déjà là / à vérifier / sans numéro */
+function ctComparer(clients,rep){
+  var out={ajouter:[],deja:[],verifier:[],sans:[],regroupes:0},parTel={},ordre=[];
+  (clients||[]).forEach(function(c){
+    if(c.blacklist||!String(c.nom||'').trim())return;
+    var t=ctTelCle(c.tel),m=ctMailCle(c.email);
+    if(!t&&!m){out.sans.push(c);return;}
+    var k=t?'t'+t:'m'+m;
+    if(!parTel[k]){parTel[k]=[];ordre.push(k);}
+    parTel[k].push(c);
+  });
+  var vus={};
+  ordre.forEach(function(k){
+    var g=parTel[k].slice().sort(function(a,b){
+      return String(b.nom).trim().split(/\s+/).length-String(a.nom).trim().split(/\s+/).length||cntRes(b.nom)-cntRes(a.nom);});
+    var c=Object.assign({},g[0]),cle=ctNomCle(c.nom),aussi=[];
+    out.regroupes+=g.length-1;
+    g.slice(1).forEach(function(x){
+      if(!c.email&&x.email)c.email=x.email;
+      if(!c.adresse&&x.adresse)c.adresse=x.adresse;
+      var kx=ctNomCle(x.nom);
+      if(kx!==cle&&!kx.split(' ').every(function(w){return cle.split(' ').indexOf(w)>=0;}))aussi.push(x.nom);});
+    var f={c:c,tels:[c.tel],aussi:aussi,ok:true},t=ctTelCle(c.tel),m=ctMailCle(c.email);
+    if((t&&rep.tels.has(t))||(m&&rep.mails.has(m))){out.deja.push(f);return;}
+    if(rep.noms.has(cle)){out.verifier.push(f);return;}
+    /* même nom complet, autre numéro dans l'app : une seule fiche avec les deux numéros */
+    if(cle.indexOf(' ')>0&&vus[cle]){if(t)vus[cle].tels.push(c.tel);out.regroupes++;return;}
+    vus[cle]=f;out.ajouter.push(f);
+  });
+  out.ajouter.sort(function(a,b){return String(a.c.nom).localeCompare(String(b.c.nom),'fr');});
+  return out;
+}
+async function ctEnregistrer(txt,nom){
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  if(ios){try{
+    var f=new File([txt],nom,{type:'text/vcard'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true;}
+  }catch(e){if(e&&e.name==='AbortError')return false;}}
+  var u=URL.createObjectURL(new Blob([txt],{type:'text/vcard;charset=utf-8'})),a=document.createElement('a');
+  a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u);},5000);
+  return true;
+}
+async function exportVCF(){
+  var c=(db.clients||[]).find(function(x){return x.id===window._currentClientId;});
   if(!c){alert('Client introuvable');return;}
   if(!c.tel&&!c.email){alert('Ce client n\'a ni téléphone ni email à exporter.');return;}
-
-  // Construire le vCard 3.0
-  const lines=[];
-  lines.push('BEGIN:VCARD');
-  lines.push('VERSION:3.0');
-
-  // Nom : séparer prénom et nom si possible
-  const parts=(c.nom||'').trim().split(' ');
-  const prenom=parts[0]||'';
-  const nomFamille=parts.slice(1).join(' ')||'';
-  lines.push('FN:'+c.nom);
-  lines.push('N:'+nomFamille+';'+prenom+';;;');
-
-  // Téléphone
-  if(c.tel){
-    const telClean=c.tel.replace(/\s/g,'');
-    lines.push('TEL;TYPE=CELL:'+telClean);
+  trackUsage('export-vcard');
+  var ok=await ctEnregistrer(ctVcard(c),String(c.nom||'client').replace(/[^a-zA-Z0-9\-_]/g,'_')+'.vcf');
+  if(ok&&!/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(function(){alert('📲 Fiche contact téléchargée !\n\nOuvre-la pour l\'ajouter à ton répertoire (si ce client n\'y est pas déjà).');},300);
+}
+var _ct=null;
+function openContacts(){_ct=null;renderContacts();openModal('m-contacts');}
+function renderContacts(){
+  var el=g('ct-contenu');if(!el)return;
+  if(!_ct){
+    el.innerHTML='<div class="modal-subtitle">Ajoute à ton répertoire les clients qui n\'y sont pas encore, sans doublons.</div>'
+     +'<div class="alert alert-blue" style="display:block;line-height:1.55"><b>1. Sur ton Mac, ouvre Contacts</b><br>Clique sur un contact, puis menu Édition &gt; Tout sélectionner.<br><b>2.</b> Menu Fichier &gt; Exporter &gt; Exporter vCard, et enregistre le fichier.<br><b>3.</b> Choisis ce fichier ici. L\'app compare les numéros et te montre qui manque.</div>'
+     +'<button class="btn btn-gold" style="width:100%;margin-top:14px" onclick="g(\'ct-file\').click()">Choisir le fichier de mes contacts</button>'
+     +'<div style="font-size:0.75rem;color:var(--text3);margin-top:10px;line-height:1.5">Le fichier est lu sur cet appareil uniquement, il n\'est envoyé nulle part. Refais un export récent à chaque fois.</div>';
+    return;
   }
-
-  // Email
-  if(c.email){
-    lines.push('EMAIL:'+c.email);
-  }
-
-  // Adresse
-  if(c.adresse){
-    lines.push('ADR;TYPE=HOME:;;'+escH(c.adresse)+';;;;');
-    lines.push('LABEL;TYPE=HOME:'+c.adresse);
-  }
-
-  // Note : client Facciolini Mobility + infos utiles
-  const nbCourses=cntRes(c.nom);
-  const vip=isVip(c.nom);
-  let note='Client Facciolini Mobility';
-  if(vip)note+=' — VIP ⭐';
-  if(nbCourses>0)note+=' ('+nbCourses+' course'+(nbCourses>1?'s':'')+'$)';
-  if(c.langue&&c.langue!=='fr')note+=' — Langue: '+c.langue.toUpperCase();
-  if(c.notes)note+=' — '+escH(c.notes);
-  lines.push('NOTE:'+note);
-
-  // Organisation
-  lines.push('ORG:Client Facciolini Mobility');
-
-  lines.push('END:VCARD');
-
-  // Télécharger le fichier .vcf
-  const vcf=lines.join('\r\n');
-  const blob=new Blob([vcf],{type:'text/vcard;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=(c.nom||'client').replace(/[^a-zA-Z0-9\-_]/g,'_')+'.vcf';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-
-  // Petite confirmation
-  setTimeout(()=>alert('📲 Fichier contact téléchargé !\n\nOuvre-le pour l\'ajouter à ton répertoire.'),300);
+  var r=_ct.res,n=r.ajouter.filter(function(f){return f.ok;}).length;
+  var li=function(t,v,c){return '<div class="dr"><span class="dr-label">'+t+'</span><span class="dr-val '+(c||'')+'">'+v+'</span></div>';};
+  var noms=function(l){return l.map(function(f){return escH((f.c||f).nom);}).join(', ');};
+  var h=li('Fiches dans ton répertoire',_ct.fiches)+li('Clients déjà dans le répertoire',r.deja.length)+li('Clients à ajouter',r.ajouter.length,'c-gold');
+  if(r.regroupes)h+=li('Doublons de l\'app regroupés',r.regroupes);
+  if(r.verifier.length)h+='<div class="alert alert-gold" style="display:block;margin-top:12px;line-height:1.5"><b>À vérifier toi-même ('+r.verifier.length+')</b> : même nom dans ton répertoire, mais autre numéro. Non ajoutés : '+noms(r.verifier)+'</div>';
+  if(r.sans.length)h+='<div style="font-size:0.76rem;color:var(--text3);margin-top:10px;line-height:1.5"><b>Sans numéro ni e-mail ('+r.sans.length+')</b>, non ajoutés : '+noms(r.sans)+'</div>';
+  if(r.ajouter.length){
+    h+='<div style="font-size:0.8rem;font-weight:700;margin:16px 0 6px">Décoche ceux que tu ne veux pas</div><div style="max-height:38vh;overflow-y:auto;border:1px solid var(--border);border-radius:14px">';
+    r.ajouter.forEach(function(f,i){var np=ctNomPrenom(f.c.nom);
+      h+='<label style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer;min-height:44px"><input type="checkbox" style="width:20px;height:20px;flex-shrink:0" '+(f.ok?'checked':'')+' onchange="ctCocher('+i+',this.checked)"><span style="min-width:0"><b style="font-size:0.88rem">'+escH((np.prenom+' '+np.nom).trim())+'</b><br><span style="font-size:0.74rem;color:var(--text3)">'+escH(f.tels.filter(Boolean).join(' · ')||f.c.email)+(f.aussi.length?' · aussi : '+escH(f.aussi.join(', ')):'')+'</span></span></label>';});
+    h+='</div><button class="btn btn-gold" id="ct-go" style="width:100%;margin-top:14px" onclick="ctTelecharger()"></button>';
+  }else h+='<div class="alert alert-green" style="display:block;margin-top:14px">Rien à ajouter : tous tes clients avec un numéro sont déjà dans ton répertoire.</div>';
+  el.innerHTML=h;ctMajBouton();
+}
+function ctMajBouton(){var b=g('ct-go');if(!b||!_ct)return;var n=_ct.res.ajouter.filter(function(f){return f.ok;}).length;b.textContent='Créer le fichier ('+n+' contact'+(n>1?'s':'')+')';b.disabled=!n;}
+function ctCocher(i,v){if(_ct&&_ct.res.ajouter[i]){_ct.res.ajouter[i].ok=!!v;ctMajBouton();}}
+async function ctFichier(ev){
+  var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    var b=new Uint8Array(await f.arrayBuffer());
+    var enc=b[0]===0xFF&&b[1]===0xFE?'utf-16le':(b[0]===0xFE&&b[1]===0xFF?'utf-16be':'utf-8');
+    var rep=ctLireVcf(new TextDecoder(enc).decode(b));
+    if(!rep.fiches||!(rep.tels.size||rep.mails.size)){alert('Ce fichier ne contient pas de contacts.\n\nDans Contacts, choisis bien Exporter vCard (et pas Archive Contacts).');return;}
+    if(rep.fiches<5&&!confirm('Ce fichier contient seulement '+rep.fiches+' contact'+(rep.fiches>1?'s':'')+'.\n\nSi tu n\'as pas sélectionné tous tes contacts, tu risques d\'avoir des doublons. Continuer quand même ?'))return;
+    _ct={fiches:rep.fiches,res:ctComparer(db.clients,rep)};renderContacts();
+  }catch(e){console.error('ctFichier:',e);alert('Impossible de lire ce fichier.');}
+}
+async function ctTelecharger(){
+  if(!_ct)return;
+  var l=_ct.res.ajouter.filter(function(f){return f.ok;});if(!l.length)return;
+  var ok=await ctEnregistrer(l.map(function(f){return ctVcard(f.c,f);}).join(''),'Clients_Facciolini_'+dateLocale()+'.vcf');
+  if(!ok)return;
+  trackUsage('export-contacts');
+  g('ct-contenu').innerHTML='<div class="alert alert-green" style="display:block;line-height:1.55"><b>Fichier prêt : '+l.length+' contact'+(l.length>1?'s':'')+'</b><br>Ouvre-le (dossier Téléchargements) et accepte l\'ajout. Fais-le sur un seul appareil : iCloud copie ensuite sur l\'autre.<br><b>N\'ouvre ce fichier qu\'une seule fois</b>, sinon tu risques des doublons.</div>';
+  _ct=null;
 }
 function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&(c.nom.toLowerCase().includes(q)||(c.tel||'').includes(q))).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+'</div><div class="ac-sub">'+(c.tel||'')+(c.adresse?' · '+escH(c.adresse).substring(0,30):'')+'</div></div>').join('');drop.style.display='block';}
 function fillClient(id){const c=db.clients.find(x=>x.id===id);if(!c)return;g('r-client-nom').value=c.nom;g('r-client-tel').value=c.tel||'';setChips('r-langue-chips','r-langue',c.langue||'fr');g('ac-client-drop').style.display='none';const svc=g('r-service')?.value||'depose';const isRec=(svc==='recuperation');const addrField=isRec?'r-arrivee':'r-depart';const latField=isRec?'r-arr-lat':'r-dep-lat';const lonField=isRec?'r-arr-lon':'r-dep-lon';const acKey=isRec?'r-arrivee':'r-depart';const otherKey=isRec?'r-depart':'r-arrivee';if(c.adresse&&!g(addrField).value){g(addrField).value=c.adresse;if(c.lat&&c.lon){acC[acKey]={lat:c.lat,lon:c.lon};if(g(latField))g(latField).value=c.lat;if(g(lonField))g(lonField).value=c.lon;}assurerDistanceAller();}updCalc();setTimeout(showClientAddrBtns,100);}
@@ -4781,7 +4910,7 @@ function saveTarifs(){db.settings.tarifs={rayon:parseInt(g('t-rayon').value)||30
 function openVipModal(){g('vip-seuil').value=db.settings.vip.seuil;g('vip-reduc').value=db.settings.vip.reduc;openModal('m-vip');}
 function saveVip(){db.settings.vip={seuil:parseInt(g('vip-seuil').value)||4,reduc:parseInt(g('vip-reduc').value)||10};save();closeModal('m-vip');renderAll();}
 function saveCharge(){const c={id:genId(),nom:g('ch-nom').value.trim(),montant:parseFloat(g('ch-montant').value)||0};if(!c.nom){alert('Nom requis');return;}db.charges.push(c);save();closeModal('m-charge');renderParams();}
-function saveEntretien(){const e={id:genId(),type:g('ent-type').value.trim(),kmLast:g('ent-km-last').value,intervalle:parseInt(g('ent-intervalle').value)||0,date:g('ent-date').value,notes:g('ent-notes').value};if(!e.type){alert('Type requis');return;}db.entretien.push(e);save();closeModal('m-entretien');renderParams();}
+function saveEntretien(){const e={id:genId(),type:g('ent-type').value.trim(),kmLast:0,intervalle:0,date:g('ent-date').value,notes:g('ent-notes').value};if(!e.type||!e.date){alert('Indique le type et la date.');return;}db.entretien.push(e);save();closeModal('m-entretien');renderParams();}
 function savePinCfg(){const np=g('new-pin').value,cp=g('confirm-pin').value;if(np.length!==4||!/^\d{4}$/.test(np)){g('pin-modal-err').textContent='PIN doit être 4 chiffres';return;}if(np!==cp){g('pin-modal-err').textContent='PIN ne correspond pas';return;}db.settings.pin=np;save();closeModal('m-pin');alert('PIN mis à jour !');}
 function openCarbModal(){
   g('carb-date').value=dateLocale();
@@ -5083,8 +5212,41 @@ function setRetourMeme(){
   if(acC['r-depart-retour']&&acC['r-arrivee-retour'])calcDistRetour();
   setTimeout(()=>calcKmVideAuto(),400);
 }
+function calQuand(d,h){
+  if(!d)return 'sans date';
+  var x=new Date(d+'T12:00');return (isNaN(x)?d:x.toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'long',year:'numeric'}))+(h?' à '+h:'');
+}
+/* Compare avant/après une modification et dit quoi corriger dans le calendrier ('' si rien) */
+function calChangements(av,ap){
+  var tj=function(r){
+    var ar=(r.type==='ar-diff'||r.type==='ar-jour')&&r.heureRetour;
+    return {Aller:[r.dateAller||'',r.heure||''],Retour:ar?[(r.type==='ar-diff'?r.dateRetour:r.dateAller)||'',r.heureRetour]:null};};
+  var A=tj(av),B=tj(ap),auj=dateLocale(),L=[];
+  ['Aller','Retour'].forEach(function(k){
+    var a=A[k],b=B[k];if(!a&&!b)return;
+    if(a&&b&&a[0]===b[0]&&a[1]===b[1])return;
+    if((!a||a[0]<auj)&&(!b||b[0]<auj))return;                  /* course passée : inutile */
+    if(!a)L.push(k+' : à AJOUTER, '+calQuand(b[0],b[1]));
+    else if(!b)L.push(k+' : à SUPPRIMER, '+calQuand(a[0],a[1]));
+    else L.push(k+'\n   avant : '+calQuand(a[0],a[1])+'\n   maintenant : '+calQuand(b[0],b[1]));
+  });
+  return L.length?'📅 PENSE À TON CALENDRIER\n\n'+(ap.clientNom||'')+'\n\n'+L.join('\n\n')+'\n\nLe calendrier de ton téléphone ne change pas tout seul : corrige-le.':'';
+}
+/* Trajets encore à venir d'une course, en clair */
+function calTrajets(r){
+  var auj=dateLocale(),L=[],ar=(r.type==='ar-diff'||r.type==='ar-jour')&&r.heureRetour,dR=r.type==='ar-diff'?r.dateRetour:r.dateAller;
+  if(r.dateAller&&r.dateAller>=auj)L.push('• '+(r.clientNom||'')+(ar?', aller':'')+' : '+calQuand(r.dateAller,r.heure));
+  if(ar&&dR&&dR>=auj)L.push('• '+(r.clientNom||'')+', retour : '+calQuand(dR,r.heureRetour));
+  return L;
+}
+function calRappel(L,quoi){
+  if(!L.length)return;
+  var txt=L.slice(0,10).join('\n')+(L.length>10?'\n… et '+(L.length-10)+' autre(s)':'');
+  setTimeout(function(){alert('📅 PENSE À TON CALENDRIER\n\n'+quoi+'\n\n'+txt);},400);
+}
 function exportICS(r){
   trackUsage('export-ics');
+  const txt=s=>String(s==null?'':s); // fichier agenda = texte simple, pas de HTML (« & » restait écrit « &amp; »)
   const fmtDT=(ds,hs)=>{if(!ds)return'';const d=new Date(ds+'T'+(hs||'08:00')+':00');return d.getFullYear().toString()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';};
   const esc=s=>String(s||'').replace(/[\\,;]/g,' ');
   const escDesc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
@@ -5117,29 +5279,29 @@ function exportICS(r){
   // Ligne destination ALLER : nom court UNIQUEMENT si c'est un aéroport, sinon adresse complète
   const depoLabelAller=isRec?(addrClientAller?'🏠 Dépose: '+addrClientAller:''):(isAeroport(r.arrivee)?('✈️ Dépose: '+aeroAller):('📍 Arrivée: '+(r.arrivee||'')));
   const linesAller=[
-    '👤 '+escH(r.clientNom),
+    '👤 '+txt(r.clientNom),
     tel?'📞 '+tel:'',
     '🕐 Prise en charge: '+(r.heure||''),
     isRec?('🛬 Récupération: '+aeroAller):('🏠 Adresse: '+r.depart),
-    r.stopAdresse?('📍 Arrêt: '+escH(r.stopAdresse)+(r.stopNom?' ('+escH(r.stopNom)+')'+(r.stopTel?' — '+r.stopTel:''):'')):'',
-    texteArretsSup(r).map(function(a){return '📍 Arrêt: '+escH(a);}).join('\n'),
+    r.stopAdresse?('📍 Arrêt: '+txt(r.stopAdresse)+(r.stopNom?' ('+txt(r.stopNom)+')'+(r.stopTel?' — '+r.stopTel:''):'')):'',
+    texteArretsSup(r).map(function(a){return '📍 Arrêt: '+txt(a);}).join('\n'),
     depoLabelAller,
     r.passagers?'👥 Passagers: '+r.passagers:'',
     siegesTexte(r,'fr')?'👶 Sièges enfants : '+siegesTexte(r,'fr'):'',
-    r.vol?'🛩️ Vol: '+escH(r.vol):'',
+    r.vol?'🛩️ Vol: '+txt(r.vol):'',
     isAR?('💰 Prix aller: '+fmt(prixTrajet)+' (A/R total '+fmt(r.prix)+') — '+payLabel):('💰 Prix: '+fmt(r.prix)+' — '+payLabel),
     parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+fmt(parseFloat(r.prix||0)-parseFloat(r.acompte||0))):'',
-    r.notes?'📋 '+escH(r.notes):'',
+    r.notes?'📋 '+txt(r.notes):'',
   ].filter(Boolean);
   const descAller=escDesc(linesAller.join('\n'));
   // Titre : 🛫 HH:MM - Zaventem - NomClient  OU  🛬 HH:MM - Zaventem - NomClient
-  const summaryAller=(confieSens(r,'aller')?'🤝 '+r.confieA+' · ':'')+emojiAller+' '+(r.heure||'')+' - '+aeroAller+' - '+escH(r.clientNom)+siegesTitre(r);
+  const summaryAller=(confieSens(r,'aller')?'🤝 '+r.confieA+' · ':'')+emojiAller+' '+(r.heure||'')+' - '+aeroAller+' - '+txt(r.clientNom)+siegesTitre(r);
   const start=fmtDT(r.dateAller,r.heure);
   const dEnd=new Date(r.dateAller+'T'+(r.heure||'08:00')+':00');
   dEnd.setMinutes(dEnd.getMinutes()+(parseInt(r.duree)||90));
   const end=dEnd.getFullYear().toString()+String(dEnd.getMonth()+1).padStart(2,'0')+String(dEnd.getDate()).padStart(2,'0')+'T'+String(dEnd.getHours()).padStart(2,'0')+String(dEnd.getMinutes()).padStart(2,'0')+'00';
   // LOCATION : pour dépose = adresse client (départ), pour récup = adresse client (arrivée)
-  let events='BEGIN:VEVENT\r\nUID:fm-'+r.id+'-aller@facciolini\r\nSUMMARY:'+summaryAller+'\r\nDESCRIPTION:'+descAller+'\r\nDTSTART:'+start+'\r\nDTEND:'+end+'\r\nLOCATION:'+esc(addrClientAller)+'\r\nEND:VEVENT';
+  let events='BEGIN:VEVENT\r\nUID:fm-'+r.id+'-aller@facciolini\r\nSUMMARY:'+escDesc(summaryAller)+'\r\nDESCRIPTION:'+descAller+'\r\nDTSTART:'+start+'\r\nDTEND:'+end+'\r\nLOCATION:'+esc(addrClientAller)+'\r\nEND:VEVENT';
   if((r.type==='ar-diff'||r.type==='ar-jour')&&r.heureRetour){
     const dateR=r.type==='ar-diff'?r.dateRetour:r.dateAller;
     const startR=fmtDT(dateR,r.heureRetour);
@@ -5151,23 +5313,23 @@ function exportICS(r){
     const solde=fmt(parseFloat(r.prix||0)-parseFloat(r.acompte||0));
     // Notes RETOUR propres, une info par ligne
     const linesRetour=[
-      '👤 '+escH(r.clientNom),
+      '👤 '+txt(r.clientNom),
       tel?'📞 '+tel:'',
       '🕐 Heure de vol: '+r.heureRetour,
       '🛬 Prise en charge: '+shortAero(depRet),
       arrRet?'🏠 Dépose: '+arrRet:'',
       r.passagers?'👥 Passagers: '+r.passagers:'',
       siegesTexte(r,'fr')?'👶 Sièges enfants : '+siegesTexte(r,'fr'):'',
-      r.vol?'🛩️ Vol aller: '+escH(r.vol):'',
-      r.volRetour?'🛩️ Vol retour: '+escH(r.volRetour):'',
+      r.vol?'🛩️ Vol aller: '+txt(r.vol):'',
+      r.volRetour?'🛩️ Vol retour: '+txt(r.volRetour):'',
       '💰 Prix retour: '+fmt(prixTrajet)+' (A/R total '+fmt(r.prix)+') — '+payLabel,
       parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+solde):'',
-      r.notes?'📋 '+escH(r.notes):'',
+      r.notes?'📋 '+txt(r.notes):'',
     ].filter(Boolean);
     const descRetour=escDesc(linesRetour.join('\n'));
     // Titre RETOUR : 🛬 HH:MM - Zaventem - NomClient
-    const summaryRetour=(confieSens(r,'retour')?'🤝 '+r.confieA+' · ':'')+'🛬 '+r.heureRetour+' - '+shortAero(depRet)+' - '+escH(r.clientNom)+siegesTitre(r);
-    events+='\r\nBEGIN:VEVENT\r\nUID:fm-'+r.id+'-retour@facciolini\r\nSUMMARY:'+summaryRetour+'\r\nDESCRIPTION:'+descRetour+'\r\nDTSTART:'+startR+'\r\nDTEND:'+endR+'\r\nLOCATION:'+esc(depRet)+'\r\nEND:VEVENT';
+    const summaryRetour=(confieSens(r,'retour')?'🤝 '+r.confieA+' · ':'')+'🛬 '+r.heureRetour+' - '+shortAero(depRet)+' - '+txt(r.clientNom)+siegesTitre(r);
+    events+='\r\nBEGIN:VEVENT\r\nUID:fm-'+r.id+'-retour@facciolini\r\nSUMMARY:'+escDesc(summaryRetour)+'\r\nDESCRIPTION:'+descRetour+'\r\nDTSTART:'+startR+'\r\nDTEND:'+endR+'\r\nLOCATION:'+esc(depRet)+'\r\nEND:VEVENT';
   }
   const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Facciolini Mobility//FR\r\n'+events+'\r\nEND:VCALENDAR';
   const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
@@ -5191,7 +5353,7 @@ function genNoteFrais(){
   const fi={entretien:'🔧',pneus:'🛞',controle:'📋',assurance:'🛡',lavage:'🚿',parking:'🅿️',accessoires:'🧴',autre:'📦'};
   sv('nf-title','Note de frais — '+MOIS[curMonth]+' '+curYear);
   const nc=g('nf-content');
-  if(nc)nc.innerHTML='<div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:0.73rem;color:var(--text2);line-height:1.7">'+MOI.nom+' · BCE '+MOI.bce+'<br>'+MOI.adresse+'<br>'+MOI.email+' · '+MOI.tel+'</div><div class="dr"><span class="dr-label">Facturé (net)</span><span class="dr-val c-gold">'+fmt(recettes)+'</span></div><div class="dr"><span class="dr-label">Encaissé ce mois</span><span class="dr-val c-green">'+fmt(enc)+'</span></div><div class="dr"><span class="dr-label">Courses</span><span class="dr-val">'+resNF.length+'</span></div><div class="dr"><span class="dr-label">Km clients facturés</span><span class="dr-val c-blue">'+fmtKm(tKC)+'</span></div><div class="dr"><span class="dr-label">Km réels totaux</span><span class="dr-val c-purple">'+(kmReel?Math.round(kmReel)+' km (compteur)':fmtKm(tKR)+' (estimé)')+'</span></div><div class="dr"><span class="dr-label">Km annuels</span><span class="dr-val">'+fmtKm(getYearKm(curYear))+'</span></div><div class="divider"></div><div class="dr"><span class="dr-label">Carburant</span><span class="dr-val c-red">- '+fmt(diesel)+'</span></div><div class="dr"><span class="dr-label">Péages</span><span class="dr-val c-red">- '+fmt(peages)+'</span></div><div class="dr"><span class="dr-label">Parkings</span><span class="dr-val c-red">- '+fmt(parkings)+'</span></div><div class="dr"><span class="dr-label">Commissions</span><span class="dr-val c-red">- '+fmt(commissions)+'</span></div><div class="dr"><span class="dr-label">Frais exceptionnels</span><span class="dr-val c-red">- '+fmt(fraisT)+'</span></div>'+frais.map(f=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">'+(fi[f.type]||'📦')+' '+(f.desc||f.type)+(f.fournisseur?' · '+f.fournisseur:'')+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(f.montant)+'</span></div>').join('')+'<div class="dr"><span class="dr-label">Charges fixes</span><span class="dr-val c-red">- '+fmt(charges)+'</span></div>'+db.charges.map(c=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">· '+escH(c.nom)+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(c.montant)+'</span></div>').join('')+'<div class="divider"></div><div class="dr" style="background:var(--bg3);border-radius:var(--radius-xs);padding:12px"><span class="dr-label" style="font-weight:700;color:var(--text);font-size:0.95rem">BÉNÉFICE COMPTABLE</span><span class="dr-val '+(benef>=0?'c-green':'c-red')+'" style="font-size:1.2rem;font-family:\'Playfair Display\',serif">'+fmt(benef)+'</span></div><div class="dr" style="padding:10px 0"><span class="dr-label" style="color:var(--text2)">Bénéfice réel (km réels)</span><span class="dr-val '+(benefR>=0?'c-green':'c-red')+'">'+fmt(benefR)+'</span></div><div class="divider"></div><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Détail des courses</div>'+resNF.map(r=>{const kmC=getKmClient(r),kmR=getKmReels(r);return'<div class="dr"><span class="dr-label">'+new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+' · '+(r.clientNom||'—')+'<br><span style="font-size:0.7rem;color:var(--text3)">'+(r.depart||'').substring(0,16)+'→'+(r.arrivee||'').substring(0,16)+' · '+fmtKm(kmC)+' / '+fmtKm(kmR)+' réels'+(r.source!=='direct'?' · '+r.source:'')+'</span></span><span class="dr-val">'+fmt(r.prix)+(parseFloat(r.commission||0)>0?'<br><span style="font-size:0.68rem;color:var(--red2)">comm.-'+fmt(r.commission)+'</span>':'')+'</span></div>';}).join('');
+  if(nc)nc.innerHTML='<div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;font-size:0.73rem;color:var(--text2);line-height:1.7">'+MOI.nom+' · BCE '+MOI.bce+'<br>'+MOI.adresse+'<br>'+MOI.email+' · '+MOI.tel+'</div><div class="dr"><span class="dr-label">Facturé (net)</span><span class="dr-val c-gold">'+fmt(recettes)+'</span></div><div class="dr"><span class="dr-label">Encaissé ce mois</span><span class="dr-val c-green">'+fmt(enc)+'</span></div><div class="dr"><span class="dr-label">Courses</span><span class="dr-val">'+resNF.length+'</span></div><div class="dr"><span class="dr-label">Km clients facturés</span><span class="dr-val c-blue">'+fmtKm(tKC)+'</span></div><div class="dr"><span class="dr-label">Km réels totaux</span><span class="dr-val c-purple">'+(kmReel?Math.round(kmReel)+' km (compteur)':fmtKm(tKR)+' (estimé)')+'</span></div><div class="dr"><span class="dr-label">Km annuels</span><span class="dr-val">'+fmtKm(getYearKm(curYear))+'</span></div><div class="divider"></div><div class="dr"><span class="dr-label">Carburant</span><span class="dr-val c-red">- '+fmt(diesel)+'</span></div><div class="dr"><span class="dr-label">Péages</span><span class="dr-val c-red">- '+fmt(peages)+'</span></div><div class="dr"><span class="dr-label">Parkings</span><span class="dr-val c-red">- '+fmt(parkings)+'</span></div><div class="dr"><span class="dr-label">Commissions</span><span class="dr-val c-red">- '+fmt(commissions)+'</span></div><div class="dr"><span class="dr-label">Frais exceptionnels</span><span class="dr-val c-red">- '+fmt(fraisT)+'</span></div>'+frais.map(f=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">'+(fi[f.type]||'📦')+' '+(f.desc||f.type)+(f.fournisseur?' · '+f.fournisseur:'')+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(f.montant)+'</span></div>').join('')+'<div class="dr"><span class="dr-label">Charges fixes</span><span class="dr-val c-red">- '+fmt(charges)+'</span></div>'+db.charges.map(c=>'<div class="dr" style="padding-left:12px"><span class="dr-label" style="font-size:0.72rem">· '+escH(c.nom)+'</span><span class="dr-val" style="font-size:0.72rem">- '+fmt(c.montant)+'</span></div>').join('')+(getAjustMois(curMonth,curYear)?'<div class="dr"><span class="dr-label">Corrections partenaires</span><span class="dr-val '+(getAjustMois(curMonth,curYear)>0?'c-green':'c-red')+'">'+(getAjustMois(curMonth,curYear)>0?'+ ':'- ')+fmt(Math.abs(getAjustMois(curMonth,curYear)))+'</span></div>':'')+'<div class="divider"></div><div class="dr" style="background:var(--bg3);border-radius:var(--radius-xs);padding:12px"><span class="dr-label" style="font-weight:700;color:var(--text);font-size:0.95rem">BÉNÉFICE COMPTABLE</span><span class="dr-val '+(benef>=0?'c-green':'c-red')+'" style="font-size:1.2rem;font-family:\'Playfair Display\',serif">'+fmt(benef)+'</span></div><div class="dr" style="padding:10px 0"><span class="dr-label" style="color:var(--text2)">Bénéfice réel (km réels)</span><span class="dr-val '+(benefR>=0?'c-green':'c-red')+'">'+fmt(benefR)+'</span></div><div class="divider"></div><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Détail des courses</div>'+resNF.map(r=>{const kmC=getKmClient(r),kmR=getKmReels(r);return'<div class="dr"><span class="dr-label">'+new Date(r.dateAller).toLocaleDateString('fr-BE',{day:'2-digit',month:'short'})+' · '+(r.clientNom||'—')+'<br><span style="font-size:0.7rem;color:var(--text3)">'+(r.depart||'').substring(0,16)+'→'+(r.arrivee||'').substring(0,16)+' · '+fmtKm(kmC)+' / '+fmtKm(kmR)+' réels'+(r.source!=='direct'?' · '+r.source:'')+'</span></span><span class="dr-val">'+fmt(r.prix)+(parseFloat(r.commission||0)>0?'<br><span style="font-size:0.68rem;color:var(--red2)">comm.-'+fmt(r.commission)+'</span>':'')+'</span></div>';}).join('');
   openModal('m-note-frais');
 }
 function exportNoteCSV(){const res=getMonthResAller(curMonth,curYear);const frais=getMonthFrais(curMonth,curYear);let csv='Date;Client;Tel;Source;Commission;Prix_Brut;Prix_Net;Acompte;Solde_Retour;Départ;Arrivée;Départ_Retour;Arrivée_Retour;Type;Km_Client;Km_Réels;Péages;Parking;Paiement;Statut;Bénéfice_Comptable;Bénéfice_Réel\n';res.forEach(r=>{const comm=parseFloat(r.commission||0);const prixNet=Math.max(0,prixMoi(r)-comm);const solde=r.type==='ar-diff'?getEncaisseRetour(r):0;csv+=[new Date(r.dateAller).toLocaleDateString('fr-BE'),r.clientNom||'',r.clientTel||'',r.source||'direct',comm,r.prix,prixNet.toFixed(2),r.acompte||0,solde.toFixed(2),r.depart,r.arrivee,r.departRetour||'',r.arriveeRetour||'',r.type,getKmClient(r).toFixed(1),getKmReels(r).toFixed(1),r.peages||0,r.parking||0,r.paiement||'cash',r.statut||'',getBenef(r).toFixed(2),getBenefReel(r).toFixed(2)].map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(';')+'\n';});if(frais.length){csv+='\nFRAIS EXCEPTIONNELS\nDate;Catégorie;Description;Fournisseur;Montant\n';frais.forEach(f=>{csv+=[new Date(f.date).toLocaleDateString('fr-BE'),f.type,f.desc||'',f.fournisseur||'',f.montant].map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(';')+'\n';});}const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='facciolini_'+MOIS[curMonth]+'_'+curYear+'.csv';a.click();}
@@ -6608,12 +6770,12 @@ var CAMPAGNE_MODELES = {
 
 var LIMITE_JOUR = 25;   /* au-dela, risque de blocage WhatsApp */
 
-function _prenom(nom){
-  var p=String(nom||'').trim().split(/\s+/);
-  /* format habituel "Nom Prenom" -> on prend le dernier mot.
-     Si un seul mot, on ne devine pas : le message s'adapte. */
-  return p.length>1 ? p[p.length-1] : '';
-}
+/* Prénom pour "Bonjour …" : même règle que pour les contacts (Nom Prénom ou Prénom Nom). Vide si on ne sait pas. */
+function _prenom(nom){return ctNomPrenom(nom).prenom;}
+/* "Prénom Nom" pour s'adresser au client ("Demanez Charlotte" ou "CHARLOTTE DEMANEZ" -> "Charlotte Demanez") */
+function nomClient(nom){var n=ctNomPrenom(nom);return (n.prenom+' '+n.nom).trim();}
+/* Campagnes et avis : nom complet si le prénom est connu, sinon rien ("Bonjour,") */
+function _nomPourMessage(nom){return _prenom(nom)?nomClient(nom):'';}
 function _moisFr(d){
   var m=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   try{ return m[new Date(d).getMonth()]; }catch(e){ return ''; }
@@ -6746,7 +6908,7 @@ function envoyerCampagne(nom,canal){
     return;
   }
 
-  var pr=_prenom(nom);
+  var pr=_nomPourMessage(nom);
   var msg=mod.txt.replace('{prenom}',pr).replace('{mois}',_moisFr(cli.last));
   if(!pr) msg=msg.replace('Bonjour , ','Bonjour, ');   /* nom sans prenom identifiable */
   if(!cli.last) msg=msg.replace(/Vous aviez voyag[^.]*\.\s*/,'');
@@ -6956,7 +7118,7 @@ function envoyerDemandeAvis(nom,canal){
     return;
   }
   var lg=(MODELE_AVIS[cli.langue])?cli.langue:'fr';
-  var pr=_prenom(nom);
+  var pr=_nomPourMessage(nom);
   var msg=MODELE_AVIS[lg].replace('{prenom}',pr).replace('{lien}',LIEN_AVIS);
   if(!pr) msg=msg.replace(/^(Bonjour|Hello|Hallo) 👋/m,'$1 👋').replace(' ,',',');
   var tel=(cli.tel||'').replace(/[^+\d]/g,'');

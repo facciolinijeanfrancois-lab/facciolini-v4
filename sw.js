@@ -1,5 +1,5 @@
-// Facciolini Mobility - Service Worker v6.4
-const CACHE_NAME = 'fm-v6-4';
+// Facciolini Mobility - Service Worker v6.5
+const CACHE_NAME = 'fm-v6-5';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
