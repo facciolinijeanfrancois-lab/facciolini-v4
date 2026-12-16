@@ -613,7 +613,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="sitem"><div class="sitem-left"><div class="sitem-label">Assujetti &#xe0; la TVA</div><div class="sitem-sub">&#xc0; activer seulement quand Adam te le dit. Les prix encaiss&#xe9;s sont alors TVAC : l'app compte le HT comme recette et affiche la TVA &#xe0; reverser.</div></div><label class="toggle"><input type="checkbox" id="p-tva-on" onchange="majTvaReglages()"><span class="tslider"></span></label></div>
   <div class="fr" id="p-tva-details" style="display:none"><div class="fg"><label class="fl">Depuis le</label><input type="date" class="fi" id="p-tva-depuis" onchange="majTvaReglages()"></div><div class="fg"><label class="fl">Taux (%)</label><input type="number" class="fi" id="p-tva-taux" value="6" step="0.5" onchange="majTvaReglages()"></div></div>
   </div></details>
-  <details class="rg"><summary><span class="plus-txt"><b>T&#xe9;l&#xe9;phone &amp; Mac</b><span>Notifications, synchronisation, mises à jour</span></span><span class="rg-fl">&#x25be;</span></summary>
+  <details class="rg"><summary><span class="plus-txt"><b>T&#xe9;l&#xe9;phone &amp; Mac</b><span>Notifications, synchronisation, calendrier, mises à jour</span></span><span class="rg-fl">&#x25be;</span></summary>
   <div class="rg-corps">
   <!-- SECTION NOTIFICATIONS -->
   <div class="card" id="notif-card" style="margin-bottom:10px">
@@ -647,6 +647,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
     </div>
   </div>
   <div class="stitle">&#x2601;&#xfe0f; Synchronisation</div><div class="sitem"><div class="sitem-left"><div class="sitem-label">T&#xe9;l&#xe9;phone &#x2194; Mac</div><div class="sitem-sub" id="sync-param-sub">Non activ&#xe9;e</div></div><button class="btn btn-outline btn-sm" onclick="FMSync.ui.ouvrir()">Ouvrir</button></div>
+  <div class="stitle">&#x1f4c5; Calendrier automatique</div><div class="sitem"><div class="sitem-left"><div class="sitem-label">iPhone + Mac</div><div class="sitem-sub" id="cal-auto-sub">Non activ&#xe9;</div></div><button class="btn btn-outline btn-sm" onclick="CalAuto.ouvrir()">R&#xe9;gler</button></div>
   <div class="stitle">Application</div>
   <button class="btn btn-outline btn-full" id="btn-check-update" onclick="checkForUpdateNow()" style="margin-bottom:8px">&#x1f504; V&#xe9;rifier les mises &#xe0; jour</button>
 
@@ -1220,12 +1221,174 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 <div class="modal-actions"><button class="btn btn-outline" style="width:100%" onclick="closeModal('m-contacts')">Fermer</button></div>
 </div></div>
 
+<div class="overlay" id="m-cal-auto"><div class="modal">
+<div class="modal-handle"></div><div class="modal-title">Calendrier automatique</div>
+<div class="modal-subtitle">Tes courses &#xe0; venir s&#x2019;ajoutent, se corrigent et s&#x2019;effacent toutes seules dans ton calendrier iPhone et Mac.</div>
+<div class="card" style="margin-bottom:12px;font-size:0.82rem"><b>&#xc9;tat :</b> <span id="ca-etat"></span>
+<button class="btn btn-red btn-sm btn-full" id="ca-trop" style="display:none;margin-top:10px" onclick="CalAuto.confirmerTrop()">V&#xe9;rifier et confirmer les suppressions</button></div>
+<div class="toggle-row" style="margin-bottom:12px"><div><div style="font-weight:600;font-size:0.88rem">Activer</div></div><label class="toggle"><input type="checkbox" id="ca-actif"><span class="tslider"></span></label></div>
+<div class="toggle-row" style="margin-bottom:12px"><div><div style="font-weight:600;font-size:0.88rem">Mode essai</div><div style="font-size:0.72rem;color:var(--text3)">Garde aussi les rappels pour l&#x2019;ancien calendrier</div></div><label class="toggle"><input type="checkbox" id="ca-essai"><span class="tslider"></span></label></div>
+<div class="fg"><label class="fl">Alerte avant la course</label><select class="fi" id="ca-alerte"><option value="0">Aucune</option><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option><option value="180">3 heures</option></select></div>
+<div class="fg"><label class="fl">Adresse du relais</label><input type="url" class="fi" id="ca-url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/&#x2026;/exec"></div>
+<div class="fg"><label class="fl">Cl&#xe9; secr&#xe8;te</label><input type="password" class="fi" id="ca-cle" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div id="ca-msg" style="font-size:0.8rem;min-height:1.2em;margin-bottom:10px;line-height:1.5"></div>
+<button class="btn btn-outline btn-full" style="margin-bottom:8px" onclick="CalAuto.tester()">Tester la connexion</button>
+<button class="btn btn-outline btn-full" onclick="CalAuto.toutRenvoyer()">Tout renvoyer</button>
+<div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-cal-auto')">Fermer</button><button class="btn btn-gold btn-full" onclick="CalAuto.enregistrer()">Enregistrer</button></div>
+</div></div>
+
 <div class="overlay" id="m-note-frais"><div class="modal">
 <div class="modal-handle"></div><div class="modal-title" id="nf-title">Note de frais</div>
 <div id="nf-content"></div>
 <div class="modal-actions"><button class="btn btn-outline btn-full" onclick="closeModal('m-note-frais')">Fermer</button><button class="btn btn-gold btn-full" onclick="exportNoteCSV()">&#x1f4ca; Exporter CSV</button></div>
 </div></div>
 
+<script>
+/* ============================================================
+   « JE SUIS EN ROUTE » + « SUIS-JE LIBRE ? » (devis rapide)
+   ============================================================ */
+function rappelFait(r,sens){
+  if(sens!=='retour')return !!r.rappelEnvoye;
+  /* ancien format : un seul champ pour les deux trajets ; envoyé après l'aller = c'était pour le retour */
+  return !!(r.rappelRetourEnvoye||(r.rappelEnvoye&&r.dateAller&&dateLocale(r.rappelEnvoye)>r.dateAller));
+}
+function erVisible(x){
+  var r=x.r;if(!r.clientTel||r.statut==='termine'||r.statut==='annule')return false;
+  if(estConfiee(r)&&confieSens(r,x.sens))return false;
+  var p=String(x.heure||'').split(':');if(p.length<2)return true;
+  var d=new Date();d.setHours(+p[0],+p[1],0,0);
+  return Date.now()<d.getTime()+(erEstAero(erLieu(r,x.sens))?360:60)*60000; /* vol en retard : le bouton reste */
+}
+function erLieu(r,sens){
+  var dep=sens==='retour'?(r.departRetour||r.arrivee||''):(r.depart||''),t=normTxt(dep);
+  if(/zaventem|brussels airport|bruxelles national|luchthaven brussel|\bbru\b/.test(t))return 'bru';
+  if(/\bcrl\b|brussels south|(charleroi|gosselies).*(aeroport|airport)|(aeroport|airport).*(charleroi|gosselies)|freres wright/.test(t))return 'crl';
+  if(/\b(aeroport|airport|luchthaven|flughafen|roissy|orly|cdg|schiphol|lesquin|findel)\b/.test(t))return 'aeroport';
+  if(/\b(gare|station)\b/.test(t)&&!/\b(rue|avenue|av|place|pl|chaussee|boulevard|bd|quai)\b[a-z ]*\b(gare|station)\b/.test(t))return 'gare';
+  return sens==='retour'||r.service==='recuperation'?'vous':'domicile';
+}
+function erEstAero(o){return o==='bru'||o==='crl'||o==='aeroport';}
+var ER_RDV={
+  fr:{bru:'en face du terminal, sur la droite, à hauteur de l\'enseigne Stella Artois',crl:'sur le parking extérieur, en face du terminal T1',aeroport:'au point de rendez-vous convenu'},
+  en:{bru:'across from the terminal, on the right, by the Stella Artois sign',crl:'at the outdoor car park, across from Terminal 1 (T1)',aeroport:'at our agreed meeting point'},
+  nl:{bru:'tegenover de terminal, aan de rechterkant, bij het uithangbord van Stella Artois',crl:'op de buitenparking, tegenover Terminal 1 (T1)',aeroport:'op de afgesproken plaats'}};
+/* Phrase « valises + rendez-vous » des rappels */
+function rdvRappel(r,sens,l){
+  var o=erLieu(r,sens),t=ER_RDV[l]||ER_RDV.fr;if(!erEstAero(o)){if(sens!=='retour')return '';o='aeroport';}
+  if(l==='en')return '\n📢 Once you have collected your luggage, please send me a message — I\'ll meet you '+t[o]+'.\n';
+  if(l==='nl')return '\n📢 Stuur mij een berichtje zodra u uw bagage hebt — ik ontmoet u dan '+t[o]+'.\n';
+  return '\n📢 Dès que vous avez récupéré vos bagages, envoyez-moi un message — je vous rejoins '+t[o]+'.\n';
+}
+/* Aéroport : le client écrit quand il a ses valises, puis je le rejoins au bon endroit */
+function erMsgAero(o,l,n){
+  var f='\n\nFacciolini Mobility';
+  if(l==='en')return 'Hello'+(n?' '+n:'')+', I hope you had a good trip.\n\nOnce you have collected your luggage, please send me a message and I will meet you '
+    +ER_RDV.en[o]+'.\n\nSee you soon!'+f;
+  if(l==='nl')return 'Hallo'+(n?' '+n:'')+', ik hoop dat u een goede reis had.\n\nStuur mij een berichtje zodra u uw bagage hebt. Ik ontmoet u dan '
+    +ER_RDV.nl[o]+'.\n\nTot zo!'+f;
+  return 'Bonjour'+(n?' '+n:'')+', j\'espère que vous avez fait bon voyage.\n\nDès que vous avez récupéré vos valises, envoyez-moi un petit message et je vous rejoins '
+    +ER_RDV.fr[o]+'.\n\nÀ tout de suite !'+f;
+}
+function erMessage(r,sens,min){
+  var l=r.langue||'fr',o=erLieu(r,sens),n=nomClient(r.clientNom);
+  if(erEstAero(o))return erMsgAero(o,l,n);
+  if(l==='en')return 'Hello'+(n?' '+n:'')+', I am on my way to '+{gare:'the station',vous:'you',domicile:'your home'}[o]+' to pick you up. I will be there in '+min+' minutes.\n\nFacciolini Mobility';
+  if(l==='nl')return 'Hallo'+(n?' '+n:'')+', ik ben onderweg naar '+{gare:'het station',vous:'u',domicile:'uw woning'}[o]+' om u op te halen. Ik ben er over '+min+' minuten.\n\nFacciolini Mobility';
+  return 'Bonjour'+(n?' '+n:'')+', je suis en route vers '+{gare:'la gare',vous:'vous',domicile:'votre domicile'}[o]+' pour votre prise en charge. Je serai là dans '+min+' minutes.\n\nFacciolini Mobility';
+}
+function erTitre(r,sens){return erEstAero(erLieu(r,sens))?'🧳 Message valises':'🚗 Je suis en route';}
+function erFermer(){var p=document.getElementById('er-popup');if(p)p.remove();}
+function erOuvrir(id,sens){
+  var r=db.reservations.find(function(x){return x.id===id;});if(!r)return;
+  erFermer();
+  var p=document.createElement('div');p.id='er-popup';
+  p.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+  p.innerHTML='<div style="background:var(--card);border-radius:20px 20px 0 0;padding:22px 20px 32px;width:100%;max-width:480px">'
+    +'<div style="text-align:center;font-weight:700;font-size:1rem">'+erTitre(r,sens)+'</div>'
+    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 14px">'+escH(nomClient(r.clientNom))+' · '+escH(r.clientTel)+'</div>'
+    +'<div id="er-quand" style="'+(erEstAero(erLieu(r,sens))?'display:none':'')+'"><div style="font-size:0.78rem;color:var(--text2);font-weight:600;margin-bottom:6px">J\'arrive dans…</div>'
+    +'<div class="chips" id="er-min" style="margin-bottom:12px">'+[5,10,15,20,30].map(function(m){return '<div class="chip'+(m===10?' active':'')+'" data-m="'+m+'">'+m+' min</div>';}).join('')+'</div></div>'
+    +'<textarea id="er-txt" class="fi" rows="'+(erEstAero(erLieu(r,sens))?10:5)+'" style="width:100%;font-size:16px;line-height:1.45;margin-bottom:14px"></textarea>'
+    +'<div style="display:flex;gap:12px;margin-bottom:12px">'
+    +'<button id="er-wa" style="flex:1;padding:14px 8px;background:#25D366;color:#fff;border:none;border-radius:14px;font-size:0.95rem;font-weight:700">📱 WhatsApp</button>'
+    +'<button id="er-sms" style="flex:1;padding:14px 8px;background:var(--gold);color:#000;border:none;border-radius:14px;font-size:0.95rem;font-weight:700">✉️ SMS</button></div>'
+    +'<button id="er-non" style="width:100%;padding:12px;background:var(--border);color:var(--text2);border:none;border-radius:14px;font-size:0.9rem">Annuler</button></div>';
+  document.body.appendChild(p);
+  var txt=g('er-txt');txt.value=erMessage(r,sens,10);
+  p.onclick=function(e){if(e.target===p)erFermer();};
+  g('er-non').onclick=erFermer;
+  g('er-min').onclick=function(e){var c=e.target.closest('.chip');if(!c)return;
+    this.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('active',x===c);});txt.value=erMessage(r,sens,c.dataset.m);};
+  var tel=String(r.clientTel||'').replace(/[^\d+]/g,''),wa=tel.replace(/^00/,'').replace(/^\+/,'').replace(/^0/,'32');
+  g('er-wa').onclick=function(){var t=encodeURIComponent(txt.value);erFermer();window.open('https://wa.me/'+wa+'?text='+t,'_blank');};
+  g('er-sms').onclick=function(){var t=encodeURIComponent(txt.value);erFermer();window.location.href='sms:'+tel+'?&body='+t;};
+}
+
+/* ---------- Suis-je libre ? ---------- */
+function dvHeure(ms){var d=new Date(ms);return String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');}
+function dvJour(ms,ref){var a=dateLocale(ms),b=dateLocale(ref);return a===b?'':a<b?' la veille':' le lendemain';}
+function dvMin(m){m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'');}
+function dvTs(d,h){if(!d||!h)return null;var a=d.split('-'),b=h.split(':');return new Date(+a[0],a[1]-1,+a[2],+b[0],+b[1]).getTime();}
+function dvMajRetour(){var b=g('dv-ret-box');if(b)b.style.display=(g('dv-type')||{}).value==='ar'?'block':'none';}
+function dvPoints(r,sens){
+  if(sens!=='retour')return {dep:coordsLieu(r.depart,r,r.depLat,r.depLon),arr:coordsLieu(r.arrivee,r,r.arrLat,r.arrLon)};
+  return {dep:r.departRetour?coordsLieu(r.departRetour,r,r.depRetLat,r.depRetLon):coordsLieu(r.arrivee,r,r.arrLat,r.arrLon),
+          arr:r.arriveeRetour?coordsLieu(r.arriveeRetour,r,r.arrRetLat,r.arrRetLon):coordsLieu(r.depart,r,r.depLat,r.depLon)};
+}
+async function dvRoute(a,b){
+  if(!a||!b)return null;
+  if(kmVolOiseau(a,b)<0.3)return 0;
+  var c=new AbortController(),t=setTimeout(function(){c.abort();},6000);
+  try{var d=await (await fetch('https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=false',{signal:c.signal})).json();
+    if(d.routes&&d.routes[0])return Math.round(d.routes[0].duration/60);}catch(e){}finally{clearTimeout(t);}
+  return Math.round(kmRoute(a,b)/55*60);
+}
+async function dvTrajetLibre(debut,mins,dep,arr,veh){
+  var fin=debut+mins*60000,avant=null,apres=null,pris=null,J=24*3600000;
+  (db.reservations||[]).forEach(function(o){
+    if(o.statut==='annule')return;
+    var miens=_creneaux(o);
+    miens.forEach(function(c){
+      if(c.debut<fin&&debut<c.fin){if(!pris)pris={o:o,c:c};return;}
+      if(c.fin<=debut&&debut-c.fin<J&&(!avant||c.fin>avant.c.fin))avant={o:o,c:c};
+      if(c.debut>=fin&&c.debut-fin<J&&(!apres||c.debut<apres.c.debut))apres={o:o,c:c};
+    });
+    if(!pris&&estConfiee(o)&&confMien(o)&&parseInt(o.vehicule||0)===veh)_creneauxVeh(o).forEach(function(c){
+      if(!miens.some(function(m){return m.sens===c.sens;})&&c.debut<fin&&debut<c.fin)pris={o:o,c:c,veh:true};});
+  });
+  var nom=function(x){return escH(nomClient(x.o.clientNom)||'une course');};
+  if(pris)return {n:2,t:'Pas libre',l:[pris.veh?(escH(nomVeh(veh))+' est pris par '+escH(pris.o.confieA||'un partenaire')+' à '+dvHeure(pris.c.debut)):('Tu as déjà '+nom(pris)+' à '+dvHeure(pris.c.debut)+' (fin vers '+dvHeure(pris.c.fin)+')')]};
+  var R=await Promise.all([avant?dvRoute(dvPoints(avant.o,avant.c.sens).arr,dep):null,apres?dvRoute(arr,dvPoints(apres.o,apres.c.sens).dep):null]);
+  var n=0,l=[];
+  var juge=function(x,ecart,route,txt){
+    var marge=ecart-(route||0),k=marge<0?2:marge<MARGE_MIN?1:0;n=Math.max(n,k);
+    l.push(txt+(route===null?' · route à vérifier, adresse non reconnue':route?' · '+dvMin(route)+' de route':' · même endroit')+(k===2?' · <b>il te manque '+dvMin(-marge)+'</b>':k===1?' · <b>seulement '+dvMin(marge)+' de marge</b>':' · '+dvMin(marge)+' de marge'));};
+  if(avant)juge(avant,(debut-avant.c.fin)/60000,R[0],'Avant : '+nom(avant)+', fin vers '+dvHeure(avant.c.fin)+dvJour(avant.c.fin,debut));
+  if(apres)juge(apres,(apres.c.debut-fin)/60000,R[1],'Après : '+nom(apres)+' à '+dvHeure(apres.c.debut)+dvJour(apres.c.debut,fin));
+  if(!l.length)l.push('Aucune autre course dans les 24 heures avant ou après.');
+  return {n:n,t:['Libre','Serré','Trop juste'][n],l:l};
+}
+var _dvTour=0;
+async function dvDispo(){
+  var el=g('dv-dispo');if(!el)return;var tour=++_dvTour;
+  dvMajRetour();
+  var dep=acC['dv-depart'],arr=acC['dv-arrivee'],t1=dvTs(g('dv-date').value,g('dv-heure').value),ar=g('dv-type').value==='ar';
+  var t2=ar?dvTs(g('dv-date-ret').value||g('dv-date').value,g('dv-heure-ret').value):null;
+  if(!dep||!arr||!t1){el.innerHTML='';return;}
+  var mins=(acC['dv-mins']||Math.round(kmRoute(dep,arr)/55*60))+30,veh=parseInt(g('dv-veh').value||0);
+  el.innerHTML='<div style="font-size:0.78rem;color:var(--text3);margin-top:12px">Je regarde tes courses…</div>';
+  var h='';
+  try{
+    var bloc=function(titre,x){var c=[['#15803d','#e3f5e8','✅'],['#92400e','#fdf0dc','⚠️'],['#b91c1c','#fde8e8','❌']][x.n];
+      return '<div data-n="'+x.n+'" style="text-align:left;background:'+c[1]+';color:'+c[0]+';border-radius:12px;padding:10px 12px;margin-top:10px"><div style="font-weight:800;font-size:0.92rem">'+c[2]+' '+titre+x.t+'</div>'+x.l.map(function(s){return '<div style="font-size:0.78rem;line-height:1.45;margin-top:3px">'+s+'</div>';}).join('')+'</div>';};
+    var passe=function(t){return {n:1,t:'Date déjà passée',l:['Vérifie la date et l\'heure.']};};
+    h+=bloc(t2?'Aller : ':'',t1<Date.now()?passe():await dvTrajetLibre(t1,mins,dep,arr,veh));
+    if(t2)h+=bloc('Retour : ',t2<t1+mins*60000?{n:2,t:'Heure à corriger',l:['Le retour est avant la fin de l\'aller.']}:await dvTrajetLibre(t2,mins,arr,dep,veh));
+    h+='<div style="font-size:0.7rem;color:var(--text3);margin-top:6px">Bouchons non compris. 30 min comptées pour la prise en charge.</div>';
+  }catch(e){console.error('dispo',e);h='<div style="font-size:0.78rem;color:var(--text3);margin-top:12px">Vérification impossible, regarde ta liste de courses.</div>';}
+  if(tour===_dvTour)el.innerHTML=h;
+}
+</script>
 <script>
 // ===== CONFIG =====
 /* Calculs d'itinéraire et d'adresses : jamais plus de 12 s d'attente, et SECOURS AUTOMATIQUE (09/12/2026).
@@ -3311,7 +3474,7 @@ function saveReservationCore(){
   Object.keys(existingR).forEach(k=>{if(!(k in r))r[k]=existingR[k];});
   // Date ou heure changée → les rappels devront être renvoyés pour la nouvelle date
   if(editId&&(r.dateAller!==existingR.dateAller||r.heure!==existingR.heure)){delete r.rappelEnvoye;delete r.rappelJ7Envoye;if(r.progMsgs){delete r.progMsgs.aJ7;delete r.progMsgs.aJ1;delete r.progMsgs.pJ1;if(r.type==='ar-jour')delete r.progMsgs.pJ1r;}}
-  if(editId&&(r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour)){delete r.rappelJ7RetourEnvoye;if(r.progMsgs){delete r.progMsgs.rJ7;delete r.progMsgs.rJ1;delete r.progMsgs.pJ1r;}}
+  if(editId&&(r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour)){delete r.rappelJ7RetourEnvoye;delete r.rappelRetourEnvoye;if(r.progMsgs){delete r.progMsgs.rJ7;delete r.progMsgs.rJ1;delete r.progMsgs.pJ1r;}}
   // Les km automatiques sont recalculés si les adresses ont changé
   if(editId&&Array.isArray(existingR.kmAuto)&&(r.depart!==existingR.depart||r.arrivee!==existingR.arrivee||r.departRetour!==existingR.departRetour||r.arriveeRetour!==existingR.arriveeRetour||r.type!==existingR.type)){
     existingR.kmAuto.forEach(k=>{if(parseFloat(r[k]||0)===parseFloat(existingR[k]||0))r[k]=0;});r.kmAuto=[];
@@ -3366,11 +3529,11 @@ function saveReservationCore(){
   setTimeout(()=>{const fs=g('res-form-scroll');if(fs)fs.scrollTop=fs.scrollHeight;},150);
   const saveBtnClose=g('res-btn-save');if(saveBtnClose){saveBtnClose.disabled=false;saveBtnClose.textContent='✓ Fermer';saveBtnClose.onclick=function(){closeModal('m-res');saveBtnClose.textContent='✓ Enregistrer';saveBtnClose.onclick=saveReservation;};}
   /* Date ou heure changée : le calendrier du téléphone ne suit pas tout seul */
-  if(editId){const _cal=calChangements(existingR,r);if(_cal)setTimeout(()=>alert(_cal),350);}
+  if(editId&&!(window.CalAuto&&CalAuto.remplace())){const _cal=calChangements(existingR,r);if(_cal)setTimeout(()=>alert(_cal),350);}
   /* Course existante confiée à un partenaire (ou date changée) : on propose tout de suite le rappel de la veille */
   if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
   /* Courses enchaînées : on demande d'abord, puis la suite habituelle (calendrier, rappels) */
-  if(!editId){const _suite=()=>{if(confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
+  if(!editId){const _suite=()=>{if(!(window.CalAuto&&CalAuto.remplace())&&confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
   else if(r.dateAller!==existingR.dateAller||r.heure!==existingR.heure||r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour||r.depart!==existingR.depart||r.arrivee!==existingR.arrivee||r.departRetour!==existingR.departRetour||r.arriveeRetour!==existingR.arriveeRetour||r.vehicule!==existingR.vehicule||r.type!==existingR.type){setTimeout(()=>{try{if(!document.querySelector('.overlay.open:not(#m-res)'))enchProposer(r,null);}catch(e){console.error('enchainement:',e);}},1400);}
 }
 /* Message de confirmation au client (FR / EN / NL), à partir d'une course */
@@ -3814,7 +3977,7 @@ function ajouterVehicule(id){
   const n=groupeCourse(r).length+1;
   c.vehicule=(parseInt(r.vehicule)||0)===1?0:1;
   c.paiement='aconfirmer';c.paiementDetail=null;c.vmtRecu=false;
-  delete c.rappelEnvoye;delete c.rappelJ7Envoye;delete c.rappelJ7RetourEnvoye;delete c.progMsgs;
+  delete c.rappelEnvoye;delete c.rappelJ7Envoye;delete c.rappelJ7RetourEnvoye;delete c.rappelRetourEnvoye;delete c.progMsgs;
   c.notesInternes=((c.notesInternes||'')+' [Véhicule '+n+' du groupe]').trim();
   db.reservations.push(c);save();
   closeModal('m-detail-res');renderAll();try{renderRes();}catch(e){}
@@ -3875,6 +4038,7 @@ function buildMsgRappel(r,sens,joursForces){
     if(r.vol)msg+='✈️ Flight: '+String(r.vol)+'\n';
     if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Return pickup same day: '+r.heureRetour+(r.volRetour?' (flight '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Balance to pay on arrival: '+fmt(solde)+'\n';
+    msg+=rdvRappel(r,'aller','en');
     msg+='\nSee you soon!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Thank you for your loyalty! Loyalty rate (-'+db.settings.vip.reduc+'%) applied.':'');
   } else if(lang==='nl'){
     msg='Hallo '+nomClient(r.clientNom)+' 👋\n\n';
@@ -3885,6 +4049,7 @@ function buildMsgRappel(r,sens,joursForces){
     if(r.vol)msg+='✈️ Vlucht: '+String(r.vol)+'\n';
     if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Terugreis ophalen zelfde dag: '+r.heureRetour+(r.volRetour?' (vlucht '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Saldo te betalen bij aankomst: '+fmt(solde)+'\n';
+    msg+=rdvRappel(r,'aller','nl');
     msg+='\nTot binnenkort!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Bedankt voor uw trouw! Loyaliteitstarief (-'+db.settings.vip.reduc+'%) toegepast.':'');
   } else {
     msg='Bonjour '+nomClient(r.clientNom)+' 👋\n\n';
@@ -3895,6 +4060,7 @@ function buildMsgRappel(r,sens,joursForces){
     if(r.vol)msg+='✈️ Vol : '+String(r.vol)+'\n';
     if(r.type==='ar-jour'&&r.heureRetour)msg+='\n🛬 Récupération retour (même jour) : '+r.heureRetour+(r.volRetour?' (vol '+String(r.volRetour)+')':'')+'\n';
     if(solde>0)msg+='\n💶 Solde à régler à l\'arrivée : '+fmt(solde)+'\n';
+    msg+=rdvRappel(r,'aller','fr');
     msg+='\nÀ bientôt !\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Merci pour votre fidélité ! Tarif fidélité (-'+db.settings.vip.reduc+'%) appliqué.':'');
   }
   if(isRetour){
@@ -3912,7 +4078,7 @@ function buildMsgRappel(r,sens,joursForces){
       msg+='🛫 Departure: '+depRet+'\n';
       msg+='🏠 Drop-off: '+arrRet+'\n';
       if(r.volRetour)msg+='✈️ Return flight: '+String(r.volRetour)+'\n';
-      msg+='\n📢 Once you have collected your luggage, please send me a message — I\'ll meet you at our agreed meeting point.\n';
+      msg+=rdvRappel(r,'retour',lang);
       if(solde>0)msg+='\n💶 Balance to pay on arrival: '+fmt(solde)+'\n';
       msg+='\nSee you soon!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Thank you for your loyalty! Loyalty rate (-'+db.settings.vip.reduc+'%) applied.':'');
     } else if(lang==='nl'){
@@ -3921,7 +4087,7 @@ function buildMsgRappel(r,sens,joursForces){
       msg+='🛫 Vertrek: '+depRet+'\n';
       msg+='🏠 Bestemming: '+arrRet+'\n';
       if(r.volRetour)msg+='✈️ Terugvlucht: '+String(r.volRetour)+'\n';
-      msg+='\n📢 Zodra u uw bagage hebt opgehaald, stuur mij een berichtje — ik kom u ophalen op onze afgesproken ontmoetingsplaats.\n';
+      msg+=rdvRappel(r,'retour',lang);
       if(solde>0)msg+='\n💶 Saldo te betalen bij aankomst: '+fmt(solde)+'\n';
       msg+='\nTot binnenkort!\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Bedankt voor uw trouw! Loyaliteitstarief (-'+db.settings.vip.reduc+'%) toegepast.':'');
     } else {
@@ -3930,7 +4096,7 @@ function buildMsgRappel(r,sens,joursForces){
       msg+='🛫 Départ de : '+depRet+'\n';
       msg+='🏠 Arrivée à : '+arrRet+'\n';
       if(r.volRetour)msg+='✈️ Vol retour : '+String(r.volRetour)+'\n';
-      msg+='\n📢 Dès que vous avez récupéré vos bagages, envoyez-moi un message — je vous rejoins directement au point de rendez-vous convenu.\n';
+      msg+=rdvRappel(r,'retour',lang);
       if(solde>0)msg+='\n💶 Solde à régler à l\'arrivée : '+fmt(solde)+'\n';
       msg+='\nÀ bientôt !\nFacciolini Mobility 🚗\n📞 '+MOI.tel+(isVip(r.clientNom)?'\n\n⭐ Merci pour votre fidélité ! Tarif fidélité (-'+db.settings.vip.reduc+'%) appliqué.':'');
     }
@@ -4091,7 +4257,7 @@ function sendRappel(id,sens){
   var msg=buildMsgRappel(r,sens);
   var tel=(r.clientTel||'').replace(/[^+\d]/g,'');
   var isJ7=isRetour?(typeof diffRet!=='undefined'&&diffRet>3):(diff>3);
-  var champRappel=isJ7?(isRetour?'rappelJ7RetourEnvoye':'rappelJ7Envoye'):'rappelEnvoye';
+  var champRappel=isJ7?(isRetour?'rappelJ7RetourEnvoye':'rappelJ7Envoye'):(isRetour?'rappelRetourEnvoye':'rappelEnvoye');
   var existing=document.getElementById('rappel-choice-popup');
   if(existing)existing.remove();
   var popup=document.createElement('div');
@@ -4519,15 +4685,16 @@ function coursesDuJour(iso){
   });
   return out.sort(function(a,b){return a.heure.localeCompare(b.heure);});
 }
-function majBadgeVeille(){var el=g('chip-veille-count');if(!el)return;var n=coursesDuJour(jourISO(1)).filter(function(x){return !x.r.rappelEnvoye&&x.r.clientTel;}).length;el.textContent=n?'('+n+')':'';}
+function majBadgeVeille(){var el=g('chip-veille-count');if(!el)return;var n=coursesDuJour(jourISO(1)).filter(function(x){return !rappelFait(x.r,x.sens)&&x.r.clientTel;}).length;el.textContent=n?'('+n+')':'';}
 function ligneAccueil(x,demain){
   var r=x.r,dep=x.sens==='retour'?(r.departRetour||r.arrivee):r.depart,arr=x.sens==='retour'?(r.arriveeRetour||r.depart):r.arrivee;
   var badge='';
   if(estConfiee(r)&&confieSens(r,x.sens))badge='<span class="acc-badge" style="color:#8a6d1f;background:#f6eed6">🤝 '+escH(r.confieA)+'</span>';
   else if(!demain&&r.paiement==='aconfirmer'&&courseCommencee(r))badge='<span class="acc-badge" style="color:#b45309;background:#fdf0dc">à encaisser</span>';
-  else if(r.rappelEnvoye)badge='<span class="acc-badge" style="color:#15803d;background:#e3f5e8">rappel envoyé</span>';
+  else if(rappelFait(r,x.sens))badge='<span class="acc-badge" style="color:#15803d;background:#e3f5e8">rappel envoyé</span>';
   var h='<div class="acc-ligne" data-id="'+r.id+'" onclick="showDetailRes(this.dataset.id)"><span class="acc-h">'+escH(x.heure||'—')+'</span><span class="acc-c"><b>'+escH(r.clientNom||'Client')+'</b><span>'+escH(lieuCourt(dep))+' → '+escH(lieuCourt(arr))+(x.sens==='retour'?' · retour':'')+'</span></span>'+badge+'</div>';
-  if(demain&&!r.rappelEnvoye&&r.clientTel&&!(estConfiee(r)&&confieSens(r,x.sens)))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="sendRappel(this.dataset.id,&quot;'+x.sens+'&quot;)">💬 Envoyer le rappel à '+escH(((r.clientNom||'').split(' ').pop())||'client')+'</button>';
+  if(demain&&!rappelFait(r,x.sens)&&r.clientTel&&!(estConfiee(r)&&confieSens(r,x.sens)))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="sendRappel(this.dataset.id,&quot;'+x.sens+'&quot;)">💬 Envoyer le rappel à '+escH(((r.clientNom||'').split(' ').pop())||'client')+'</button>';
+  if(!demain&&erVisible(x))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="erOuvrir(this.dataset.id,&quot;'+x.sens+'&quot;)">'+erTitre(r,x.sens)+'</button>';
   return h;
 }
 function renderAccueil(){
@@ -5240,16 +5407,15 @@ function calTrajets(r){
   return L;
 }
 function calRappel(L,quoi){
-  if(!L.length)return;
+  if(!L.length||(window.CalAuto&&CalAuto.remplace()))return;
   var txt=L.slice(0,10).join('\n')+(L.length>10?'\n… et '+(L.length-10)+' autre(s)':'');
   setTimeout(function(){alert('📅 PENSE À TON CALENDRIER\n\n'+quoi+'\n\n'+txt);},400);
 }
-function exportICS(r){
-  trackUsage('export-ics');
+/* Trajets d'une course prêts pour un agenda (fichier .ics et calendrier automatique) */
+function trajetsAgenda(r){
+  const TR=[];
   const txt=s=>String(s==null?'':s); // fichier agenda = texte simple, pas de HTML (« & » restait écrit « &amp; »)
   const fmtDT=(ds,hs)=>{if(!ds)return'';const d=new Date(ds+'T'+(hs||'08:00')+':00');return d.getFullYear().toString()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';};
-  const esc=s=>String(s||'').replace(/[\\,;]/g,' ');
-  const escDesc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   // Nom court aéroport : "Zaventem" ou "Charleroi" ou 1er segment
   const shortAero=s=>{
     const v=String(s||'').toLowerCase();
@@ -5293,7 +5459,6 @@ function exportICS(r){
     parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+fmt(parseFloat(r.prix||0)-parseFloat(r.acompte||0))):'',
     r.notes?'📋 '+txt(r.notes):'',
   ].filter(Boolean);
-  const descAller=escDesc(linesAller.join('\n'));
   // Titre : 🛫 HH:MM - Zaventem - NomClient  OU  🛬 HH:MM - Zaventem - NomClient
   const summaryAller=(confieSens(r,'aller')?'🤝 '+r.confieA+' · ':'')+emojiAller+' '+(r.heure||'')+' - '+aeroAller+' - '+txt(r.clientNom)+siegesTitre(r);
   const start=fmtDT(r.dateAller,r.heure);
@@ -5301,7 +5466,7 @@ function exportICS(r){
   dEnd.setMinutes(dEnd.getMinutes()+(parseInt(r.duree)||90));
   const end=dEnd.getFullYear().toString()+String(dEnd.getMonth()+1).padStart(2,'0')+String(dEnd.getDate()).padStart(2,'0')+'T'+String(dEnd.getHours()).padStart(2,'0')+String(dEnd.getMinutes()).padStart(2,'0')+'00';
   // LOCATION : pour dépose = adresse client (départ), pour récup = adresse client (arrivée)
-  let events='BEGIN:VEVENT\r\nUID:fm-'+r.id+'-aller@facciolini\r\nSUMMARY:'+escDesc(summaryAller)+'\r\nDESCRIPTION:'+descAller+'\r\nDTSTART:'+start+'\r\nDTEND:'+end+'\r\nLOCATION:'+esc(addrClientAller)+'\r\nEND:VEVENT';
+  TR.push({sens:'aller',titre:summaryAller,notes:linesAller.join('\n'),lieu:addrClientAller,debut:start,fin:end});
   if((r.type==='ar-diff'||r.type==='ar-jour')&&r.heureRetour){
     const dateR=r.type==='ar-diff'?r.dateRetour:r.dateAller;
     const startR=fmtDT(dateR,r.heureRetour);
@@ -5326,11 +5491,17 @@ function exportICS(r){
       parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+solde):'',
       r.notes?'📋 '+txt(r.notes):'',
     ].filter(Boolean);
-    const descRetour=escDesc(linesRetour.join('\n'));
     // Titre RETOUR : 🛬 HH:MM - Zaventem - NomClient
     const summaryRetour=(confieSens(r,'retour')?'🤝 '+r.confieA+' · ':'')+'🛬 '+r.heureRetour+' - '+shortAero(depRet)+' - '+txt(r.clientNom)+siegesTitre(r);
-    events+='\r\nBEGIN:VEVENT\r\nUID:fm-'+r.id+'-retour@facciolini\r\nSUMMARY:'+escDesc(summaryRetour)+'\r\nDESCRIPTION:'+descRetour+'\r\nDTSTART:'+startR+'\r\nDTEND:'+endR+'\r\nLOCATION:'+esc(depRet)+'\r\nEND:VEVENT';
+    TR.push({sens:'retour',titre:summaryRetour,notes:linesRetour.join('\n'),lieu:depRet,debut:startR,fin:endR});
   }
+  return TR;
+}
+function exportICS(r){
+  trackUsage('export-ics');
+  const esc=s=>String(s||'').replace(/[\\,;]/g,' ');
+  const escDesc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const events=trajetsAgenda(r).map(t=>'BEGIN:VEVENT\r\nUID:fm-'+r.id+'-'+t.sens+'@facciolini\r\nSUMMARY:'+escDesc(t.titre)+'\r\nDESCRIPTION:'+escDesc(t.notes)+'\r\nDTSTART:'+t.debut+'\r\nDTEND:'+t.fin+'\r\nLOCATION:'+esc(t.lieu)+'\r\nEND:VEVENT').join('\r\n');
   const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Facciolini Mobility//FR\r\n'+events+'\r\nEND:VCALENDAR';
   const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -5658,14 +5829,16 @@ function openDevisRapide(){
   acC['dv-stops']=[];dvRenderArrets();
   g('dv-depart').value='';g('dv-arrivee').value='';
   g('dv-dist-box').style.display='none';g('dv-result').style.display='none';
-  acC['dv-depart']=null;acC['dv-arrivee']=null;
+  acC['dv-depart']=null;acC['dv-arrivee']=null;acC['dv-mins']=null;
+  ['dv-date','dv-heure','dv-date-ret','dv-heure-ret'].forEach(function(i){g(i).value='';updDtDisplay(i,'');});g('dv-dispo').innerHTML='';
   setChips('dv-service-chips','dv-service','aeroport');
   setChips('dv-type-chips','dv-type','aller');
-  setChips('dv-veh-chips','dv-veh','0');
+  setChips('dv-veh-chips','dv-veh','0');dvMajRetour();
   renderFavChips();
   openModal('m-devis-rapide');
 }
-async function calcDevis(){
+async function calcDevis(){acC['dv-mins']=null;dvMajRetour();try{await calcDevisPrix();}finally{dvDispo();}}
+async function calcDevisPrix(){
   const dep=acC['dv-depart'],arr=acC['dv-arrivee'];
   if(!dep||!arr)return;
   const dbox=g('dv-dist-box');if(dbox)dbox.style.display='flex';
@@ -5695,7 +5868,7 @@ async function calcDevis(){
         const noms=['Départ'].concat(arretsOk.map(function(x,i){return 'Arrêt '+(i+1);}),['Arrivée']);
         dvLegs.innerHTML=d.routes[0].legs.map(function(l,i){return escH(noms[i])+' → '+escH(noms[i+1])+' : '+(l.distance/1000).toFixed(1).replace('.',',')+' km';}).join('<br>');
       }
-      const mins=Math.round(d.routes[0].duration/60),h=Math.floor(mins/60),m=mins%60;
+      const mins=Math.round(d.routes[0].duration/60),h=Math.floor(mins/60),m=mins%60;acC['dv-mins']=mins;
       if(dkm)dkm.textContent=km+' km'+(nbArr>0?' (via '+nbArr+' arrêt'+(nbArr>1?'s':'')+')':'');
       const dt=g('dv-dist-time');if(dt)dt.textContent='⏱ '+(h>0?h+'h'+(m<10?'0':'')+m:m+' min');
       const type=g('dv-type').value,vidx=parseInt(g('dv-veh').value||0);
@@ -5797,7 +5970,11 @@ function devisToRes(){
     if(_dv.km){const el=g('r-distance');if(el)el.value=_dv.km;}
     if(_dv.prix){const el=g('r-prix');if(el)el.value=_dv.prix;}
     const dvType=g('dv-type')?.value||'aller';
-    if(dvType==='ar'){const chipsWrap=g('r-type-chips');if(chipsWrap){const chip=chipsWrap.querySelector('[onclick*="ar-jour"]');if(chip)selectChip(chip,'r-type','ar-jour');}updResType();}
+    const _pose=function(id,v){const el=g(id);if(el&&v){el.value=v;updDtDisplay(id,v);}};
+    const _d1=g('dv-date').value,_d2=g('dv-date-ret').value||_d1,_t=(dvType==='ar'&&_d1&&_d2!==_d1)?'ar-diff':'ar-jour';
+    _pose('r-date-aller',_d1);_pose('r-heure-aller',g('dv-heure').value);
+    if(dvType==='ar'){const chipsWrap=g('r-type-chips');if(chipsWrap){const chip=chipsWrap.querySelector('[onclick*="'+_t+'"]');if(chip)selectChip(chip,'r-type',_t);}updResType();
+      if(_t==='ar-diff'){_pose('r-date-retour',_d2);_pose('r-heure-retour',g('dv-heure-ret').value);}else _pose('r-heure-retour-jour',g('dv-heure-ret').value);}
     else{updKmRecap();updCalc();}
   },400);
 }
@@ -5965,6 +6142,7 @@ function confirmDtPicker(fieldId, type){
     // Déclencher les calculs liés
     if(fieldId === 'r-date-aller' || fieldId === 'r-heure-aller') updCalc();
     if(fieldId === 'r-date-retour') updCalc();
+    if(fieldId.indexOf('dv-')===0) dvDispo();
   }
   
   document.getElementById('dt-picker-overlay')?.remove();
@@ -6056,12 +6234,18 @@ setTimeout(checkBackupReminder,3000);
       </div>
       <input type="hidden" id="dv-veh" value="0">
     </div>
+    <div class="fg">
+      <div style="font-weight:700;font-size:0.85rem;margin-bottom:2px">Suis-je libre ? <span style="font-weight:400;color:var(--text3);font-size:0.76rem">(facultatif)</span></div>
+      <div style="display:flex;gap:10px"><div style="flex:1"><label class="fl">Date</label><div class="dt-field" onclick="openDtPicker('dv-date','date','📅 Date')"><span class="dt-field-icon">📅</span><span class="dt-field-val empty" id="dv-date-disp">Choisir</span></div><input type="hidden" id="dv-date"></div><div style="flex:1"><label class="fl">Prise en charge</label><div class="dt-field" onclick="openDtPicker('dv-heure','time','🕐 Heure de prise en charge')"><span class="dt-field-icon">🕐</span><span class="dt-field-val empty" id="dv-heure-disp">Choisir</span></div><input type="hidden" id="dv-heure"></div></div>
+      <div id="dv-ret-box" style="display:none;margin-top:10px"><div style="display:flex;gap:10px"><div style="flex:1"><label class="fl">Date retour</label><div class="dt-field" onclick="openDtPicker('dv-date-ret','date','📅 Date retour')"><span class="dt-field-icon">📅</span><span class="dt-field-val empty" id="dv-date-ret-disp">Choisir</span></div><input type="hidden" id="dv-date-ret"></div><div style="flex:1"><label class="fl">Heure retour</label><div class="dt-field" onclick="openDtPicker('dv-heure-ret','time','🕐 Heure retour')"><span class="dt-field-icon">🕐</span><span class="dt-field-val empty" id="dv-heure-ret-disp">Choisir</span></div><input type="hidden" id="dv-heure-ret"></div></div></div>
+    </div>
     <div id="dv-result" style="display:none">
       <div class="devis-box" style="text-align:center">
         <div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Prix estimé</div>
         <div class="devis-price" id="dv-price">—</div>
         <div class="devis-detail" id="dv-detail"></div>
         <div id="dv-legs" style="font-size:0.72rem;color:var(--text3);margin-top:6px;line-height:1.5"></div>
+        <div id="dv-dispo"></div>
         <div style="display:flex;gap:8px;margin-top:14px">
           <button class="btn btn-gold btn-full" onclick="devisToRes()">➕ Créer la réservation</button>
         </div>
@@ -8448,6 +8632,115 @@ function majEnchReglageSub(){var s=g('p-ench-sub');if(s)s.textContent='Je te dem
   }
   setTimeout(function(){essai(0);},6000);
   setTimeout(majEnchReglageSub,500);
+})();
+</script>
+
+<script>
+/* ===== CALENDRIER AUTOMATIQUE (iPhone + Mac) =====
+   L'app envoie la liste des trajets à venir au relais de Jean-François (son programme Google),
+   qui ajoute / corrige / supprime les rendez-vous dans le calendrier iCloud choisi. */
+(function(){
+'use strict';
+var C={sale:true,enCours:false,essais:0,prochain:0,minuteur:null};
+var LS='fm_calauto_etat';
+function regl(){var c=db&&db.settings&&db.settings.calAuto;return c&&c.url&&c.cle?c:null;}
+function actif(){var c=regl();return !!(c&&c.actif);}
+/* essai = calendrier de test à côté : les rappels "pense à ton calendrier" restent affichés */
+function remplace(){var c=regl();return !!(c&&c.actif&&!c.essai);}
+function etat(){try{return JSON.parse(localStorage.getItem(LS)||'{}')||{};}catch(e){return {};}}
+function noter(o){try{localStorage.setItem(LS,JSON.stringify(Object.assign(etat(),o)));}catch(e){}maj();}
+function iso(s){return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13);}
+function liste(){
+  var auj=dateLocale(),L=[],al=parseInt((regl()||{}).alerte,10);if(!isFinite(al))al=120;
+  (db.reservations||[]).forEach(function(r){
+    if(r.statut==='annule'||!r.dateAller)return;
+    var T;try{T=trajetsAgenda(r);}catch(e){console.error('agenda',r.id,e);throw e;}
+    T.forEach(function(t){
+      if(!/^\d{8}T\d{6}$/.test(t.debut)||!/^\d{8}T\d{6}$/.test(t.fin))return;
+      var d=iso(t.debut);if(d.slice(0,10)<auj)return;
+      L.push({uid:'fm-auto-'+String(r.id).replace(/[^\w-]/g,'')+'-'+t.sens,titre:t.titre,notes:t.notes,lieu:t.lieu||'',debut:d,fin:iso(t.fin),alerte:al});
+    });
+  });
+  return L;
+}
+/* On n'envoie que si cet appareil a bien les dernières données : sinon un vieux téléphone remettrait d'anciennes heures */
+function pret(){
+  if(!navigator.onLine)return false;
+  var s=window.FMSync&&window.FMSync.etat?window.FMSync.etat():null;
+  return !!(s&&s.state==='ok'&&s.ready);
+}
+function post(corps,ms){
+  var c=regl(),ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},ms||90000);
+  /* text/plain : évite la requête préalable que le relais Google ne sait pas traiter */
+  return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({cle:c.cle},corps)),redirect:'follow',signal:ctl.signal})
+    .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).finally(function(){clearTimeout(t);});
+}
+var MSG={cle:'La clé ne correspond pas à celle du relais.',apple:'Apple refuse le mot de passe spécial. Il a peut-être été annulé : crées-en un nouveau.',calendrier:'Calendrier introuvable chez Apple.',icloud:'iCloud ne répond pas bien pour le moment.',occupe:'Le relais est occupé, je réessaie.',erreur:'Le relais a un problème.',format:'Le relais ne comprend pas une course.',suite:'Beaucoup de courses : je continue.'};
+function sale(){C.sale=true;planifier(4000);}
+function planifier(ms){clearTimeout(C.minuteur);C.minuteur=setTimeout(function(){envoyer();},ms);}
+function envoyer(o){
+  o=o||{};
+  if(!actif()||C.enCours)return Promise.resolve(null);
+  if(!C.sale&&!o.tout&&!o.confirme)return Promise.resolve(null);
+  if(!pret()){planifier(8000);return Promise.resolve(null);}
+  var L;try{L=liste();}catch(e){noter({err:'Une course n\'a pas pu être lue.'});return Promise.resolve(null);}
+  C.enCours=true;C.sale=false;maj();
+  return post({action:'sync',courses:L,tout:!!o.tout,confirme:!!o.confirme}).then(function(r){
+    C.enCours=false;
+    if(r&&r.ok){C.essais=0;noter({ok:Date.now(),nb:L.length,err:'',trop:0,der:[r.ajoutes,r.modifies,r.supprimes]});}
+    else if(r&&r.code==='trop'){noter({err:'',trop:r.nb,total:r.total});}
+    else{C.sale=true;C.essais++;noter({err:MSG[r&&r.code]||'Réponse inattendue du relais.'});
+      if(r&&(r.code==='cle'||r.code==='format'||r.code==='apple'||r.code==='calendrier'))planifier(3600000);else planifier(attente());}
+    if(C.sale===true&&r&&r.ok)planifier(3000);   /* une course a changé pendant l'envoi */
+    return r;
+  }).catch(function(e){C.enCours=false;C.sale=true;C.essais++;noter({err:navigator.onLine?'Relais injoignable, je réessaie.':'Hors ligne : envoi dès le retour du réseau.'});planifier(attente());return null;});
+}
+function attente(){return Math.min(1800000,15000*Math.pow(2,Math.min(C.essais,7)));}
+/* ---------- réglages ---------- */
+function quand(t){if(!t)return 'jamais';var m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?'il y a '+m+' min':new Date(t).toLocaleString('fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
+function resume(){
+  var c=regl(),e=etat();if(!c)return 'Non activé';if(!c.actif)return 'En pause';
+  if(C.enCours)return 'Envoi en cours…';
+  if(e.trop)return '⚠️ '+e.trop+' rendez-vous à supprimer : à confirmer';
+  if(e.err)return '⚠️ '+e.err;
+  return (c.essai?'Essai · ':'')+'À jour '+quand(e.ok)+(e.nb!=null?' · '+e.nb+' trajets':'');
+}
+function maj(){var s=g('cal-auto-sub');if(s)s.textContent=resume();var b=g('ca-etat');if(b)b.textContent=resume();var t=g('ca-trop');if(t)t.style.display=etat().trop?'block':'none';}
+function ouvrir(){
+  var c=(db.settings&&db.settings.calAuto)||{};
+  g('ca-url').value=c.url||'';g('ca-cle').value=c.cle||'';g('ca-actif').checked=!!c.actif;g('ca-essai').checked=c.essai!==false;g('ca-alerte').value=String(c.alerte==null?120:c.alerte);
+  g('ca-msg').textContent='';maj();openModal('m-cal-auto');
+}
+function lire(){
+  var u=g('ca-url').value.trim(),k=g('ca-cle').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){g('ca-msg').textContent='L\'adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec';return null;}
+  if(k.length<20){g('ca-msg').textContent='La clé est trop courte.';return null;}
+  return {url:u,cle:k,actif:g('ca-actif').checked,essai:g('ca-essai').checked,alerte:parseInt(g('ca-alerte').value,10)||0};
+}
+function enregistrer(){
+  var c=lire();if(!c)return;
+  db.settings.calAuto=c;C.sale=true;C.essais=0;save();noter({err:'',trop:0});maj();closeModal('m-cal-auto');
+  showToast(c.actif?'📅 Calendrier automatique activé':'📅 Calendrier automatique en pause');planifier(1500);
+}
+function tester(){
+  var c=lire();if(!c)return;var av=db.settings.calAuto;g('ca-msg').textContent='Essai en cours…';
+  db.settings.calAuto=c;
+  post({action:'test'},40000).then(function(r){g('ca-msg').textContent=r&&r.ok?'✅ Tout fonctionne : le relais peut écrire dans ton calendrier.':'❌ '+(MSG[r&&r.code]||'Réponse inattendue.')+(r&&r.message?' ('+r.message+')':'');})
+    .catch(function(){g('ca-msg').textContent='❌ Relais injoignable. Vérifie l\'adresse et le réseau.';})
+    .finally(function(){db.settings.calAuto=av;});
+}
+function toutRenvoyer(){if(!actif()){g('ca-msg').textContent='Active d\'abord le calendrier automatique.';return;}g('ca-msg').textContent=pret()?'Envoi de toutes les courses…':'J\'attends que la synchronisation de l\'app soit à jour, puis j\'envoie.';C.sale=true;
+  if(!pret()){planifier(3000);return;}
+  envoyer({tout:true}).then(function(r){g('ca-msg').textContent=r&&r.ok?'✅ Fait.':resume();});}
+function confirmerTrop(){
+  var e=etat();if(!confirm('Supprimer '+e.trop+' rendez-vous à venir de ton calendrier ?\n\nC\'est normal si tu viens d\'annuler beaucoup de courses. Sinon, annule et vérifie ta liste de courses.'))return;
+  C.sale=true;envoyer({confirme:true});
+}
+window.CalAuto={ouvrir:ouvrir,enregistrer:enregistrer,tester:tester,toutRenvoyer:toutRenvoyer,confirmerTrop:confirmerTrop,remplace:remplace,_liste:liste,_envoyer:envoyer,_C:C,_maj:maj};
+var _save=window.save;window.save=function(){var r=_save.apply(this,arguments);if(actif())sale();return r;};
+window.addEventListener('online',function(){if(actif())sale();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&actif())sale();maj();});
+setTimeout(function(){maj();if(actif())sale();},6000);
 })();
 </script>
 
