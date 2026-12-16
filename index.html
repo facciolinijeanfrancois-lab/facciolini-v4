@@ -5397,7 +5397,7 @@ function calChangements(av,ap){
     else if(!b)L.push(k+' : à SUPPRIMER, '+calQuand(a[0],a[1]));
     else L.push(k+'\n   avant : '+calQuand(a[0],a[1])+'\n   maintenant : '+calQuand(b[0],b[1]));
   });
-  return L.length?'📅 PENSE À TON CALENDRIER\n\n'+(ap.clientNom||'')+'\n\n'+L.join('\n\n')+'\n\nLe calendrier de ton téléphone ne change pas tout seul : corrige-le.':'';
+  return L.length?'📅 PENSE À TON CALENDRIER\n\n'+(ap.clientNom||'')+'\n\n'+L.join('\n\n')+'\n\n'+(window.CalAuto&&CalAuto.enEssai()?'« Test courses » se corrige tout seul. Pendant l\'essai, corrige encore ton vrai calendrier.':'Le calendrier de ton téléphone ne change pas tout seul : corrige-le.'):'';
 }
 /* Trajets encore à venir d'une course, en clair */
 function calTrajets(r){
@@ -8667,16 +8667,21 @@ function liste(){
 function pret(){
   if(!navigator.onLine)return false;
   var s=window.FMSync&&window.FMSync.etat?window.FMSync.etat():null;
-  return !!(s&&s.state==='ok'&&s.ready);
+  if(s&&s.ready&&s.state==='ok')C.aJour=true;else if(!s||!s.ready||s.state!=='pending')C.aJour=false;
+  /* 'pending' juste après 'ok' = c'est ma propre modification qui part : pas besoin d'attendre */
+  return !!(s&&s.ready&&(s.state==='ok'||(s.state==='pending'&&C.aJour)));
 }
 function post(corps,ms){
-  var c=regl(),ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},ms||90000);
+  var c=regl(),T=JSON.stringify(Object.assign({cle:c.cle},corps)),ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},ms||90000);
   /* text/plain : évite la requête préalable que le relais Google ne sait pas traiter */
-  return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({cle:c.cle},corps)),redirect:'follow',signal:ctl.signal})
+  return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:T,keepalive:T.length<30000,redirect:'follow',signal:ctl.signal})
     .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).finally(function(){clearTimeout(t);});
 }
 var MSG={cle:'La clé ne correspond pas à celle du relais.',apple:'Apple refuse le mot de passe spécial. Il a peut-être été annulé : crées-en un nouveau.',calendrier:'Calendrier introuvable chez Apple.',icloud:'iCloud ne répond pas bien pour le moment.',occupe:'Le relais est occupé, je réessaie.',erreur:'Le relais a un problème.',format:'Le relais ne comprend pas une course.',suite:'Beaucoup de courses : je continue.'};
-function sale(){C.sale=true;planifier(4000);}
+function sale(ms){C.sale=true;planifier(ms||4000);}
+function signature(){try{return JSON.stringify(liste());}catch(e){return null;}}
+/* Filet de sécurité : si les courses ont changé (ici ou sur l'autre appareil) depuis le dernier envoi, on envoie */
+function surveiller(){pret();if(document.hidden||!actif()||C.enCours||C.sale||etat().trop)return;var x=signature();if(x&&C.envoye!=null&&x!==C.envoye)sale(1500);}
 function planifier(ms){clearTimeout(C.minuteur);C.minuteur=setTimeout(function(){envoyer();},ms);}
 function envoyer(o){
   o=o||{};
@@ -8687,7 +8692,7 @@ function envoyer(o){
   C.enCours=true;C.sale=false;maj();
   return post({action:'sync',courses:L,tout:!!o.tout,confirme:!!o.confirme}).then(function(r){
     C.enCours=false;
-    if(r&&r.ok){C.essais=0;noter({ok:Date.now(),nb:L.length,err:'',trop:0,der:[r.ajoutes,r.modifies,r.supprimes]});}
+    if(r&&r.ok){C.essais=0;C.envoye=JSON.stringify(L);noter({ok:Date.now(),nb:L.length,err:'',trop:0,der:[r.ajoutes,r.modifies,r.supprimes]});}
     else if(r&&r.code==='trop'){noter({err:'',trop:r.nb,total:r.total});}
     else{C.sale=true;C.essais++;noter({err:MSG[r&&r.code]||'Réponse inattendue du relais.'});
       if(r&&(r.code==='cle'||r.code==='format'||r.code==='apple'||r.code==='calendrier'))planifier(3600000);else planifier(attente());}
@@ -8736,10 +8741,14 @@ function confirmerTrop(){
   var e=etat();if(!confirm('Supprimer '+e.trop+' rendez-vous à venir de ton calendrier ?\n\nC\'est normal si tu viens d\'annuler beaucoup de courses. Sinon, annule et vérifie ta liste de courses.'))return;
   C.sale=true;envoyer({confirme:true});
 }
-window.CalAuto={ouvrir:ouvrir,enregistrer:enregistrer,tester:tester,toutRenvoyer:toutRenvoyer,confirmerTrop:confirmerTrop,remplace:remplace,_liste:liste,_envoyer:envoyer,_C:C,_maj:maj};
-var _save=window.save;window.save=function(){var r=_save.apply(this,arguments);if(actif())sale();return r;};
+window.CalAuto={enEssai:function(){var c=regl();return !!(c&&c.actif&&c.essai);},ouvrir:ouvrir,enregistrer:enregistrer,tester:tester,toutRenvoyer:toutRenvoyer,confirmerTrop:confirmerTrop,remplace:remplace,_liste:liste,_envoyer:envoyer,_C:C,_maj:maj};
+var _save=window.save;window.save=function(){var r=_save.apply(this,arguments);if(actif())sale(200);return r;};
 window.addEventListener('online',function(){if(actif())sale();});
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&actif())sale();maj();});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){if(actif()&&C.sale&&C.essais===0&&!C.enCours&&C.aJour)envoyer();}   /* on quitte l'app : partir tout de suite */
+  else{C.aJour=false;if(actif())sale();}
+  maj();});
+setInterval(surveiller,20000);
 setTimeout(function(){maj();if(actif())sale();},6000);
 })();
 </script>
