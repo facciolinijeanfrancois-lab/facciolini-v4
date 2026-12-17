@@ -3415,7 +3415,7 @@ function saveReservationCore(){
   const distRJ=parseFloat(g('r-distance-retour-jour')?.value||0);
   const distR=type==='ar-diff'?parseFloat(g('r-distance-retour')?.value||0):type==='ar-jour'?distRJ:0;
   const dist=parseFloat(g('r-distance').value||0);
-  const _creerClient=()=>{if(!db.clients.find(c=>c.nom===nom)){const _svc=g('r-service')?.value||'depose';const _isRec=_svc==='recuperation';const _adrField=_isRec?'r-arrivee':'r-depart';const _acKey=_isRec?'r-arrivee':'r-depart';db.clients.push({id:genId(),nom,tel,email:'',adresse:g(_adrField)?.value||'',lat:acC[_acKey]?.lat||null,lon:acC[_acKey]?.lon||null,langue,notes:'',blacklist:false});}};
+  const _creerClient=()=>{if(!db.clients.find(c=>c.nom===nom)){const _svc=g('r-service')?.value||'depose';const _isRec=_svc==='recuperation';const _adrField=_isRec?'r-arrivee':'r-depart';const _acKey=_isRec?'r-arrivee':'r-depart';window._ctNouveau=nom;db.clients.push({id:genId(),nom,tel,email:'',adresse:g(_adrField)?.value||'',lat:acC[_acKey]?.lat||null,lon:acC[_acKey]?.lon||null,langue,notes:'',blacklist:false});}};
   if(g('r-paiement').value==='mixte'){const _px=parseFloat(g('r-prix').value)||0;const _t=mixteTotal();if(Math.abs(_t-_px)>=0.01){updMixteHint();alert('Paiement mixte : le total cash + virement/QR + carte ('+_t.toFixed(2)+' €) doit être égal au prix de la course ('+_px.toFixed(2)+' €).');reactiver();return;}}
   const editId=g('res-edit-id').value;
   const existingR=editId?(db.reservations.find(x=>x.id===editId)||{}):{}
@@ -3533,7 +3533,7 @@ function saveReservationCore(){
   /* Course existante confiée à un partenaire (ou date changée) : on propose tout de suite le rappel de la veille */
   if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
   /* Courses enchaînées : on demande d'abord, puis la suite habituelle (calendrier, rappels) */
-  if(!editId){const _suite=()=>{if(!(window.CalAuto&&CalAuto.remplace())&&confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
+  if(!editId){const _suite=()=>{try{if(window._ctNouveau===nom)ctProposer(nom);}catch(e){console.error('contact:',e);}window._ctNouveau=null;if(!(window.CalAuto&&CalAuto.remplace())&&confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
   else if(r.dateAller!==existingR.dateAller||r.heure!==existingR.heure||r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour||r.depart!==existingR.depart||r.arrivee!==existingR.arrivee||r.departRetour!==existingR.departRetour||r.arriveeRetour!==existingR.arriveeRetour||r.vehicule!==existingR.vehicule||r.type!==existingR.type){setTimeout(()=>{try{if(!document.querySelector('.overlay.open:not(#m-res)'))enchProposer(r,null);}catch(e){console.error('enchainement:',e);}},1400);}
 }
 /* Message de confirmation au client (FR / EN / NL), à partir d'une course */
@@ -4825,7 +4825,7 @@ function saveClient(){
   const c={id:editId||genId(),nom:g('c-nom').value.trim(),tel:g('c-tel').value.trim(),email:g('c-email').value.trim(),adresse:g('c-adresse').value.trim(),lat:parseFloat(g('c-lat').value)||null,lon:parseFloat(g('c-lon').value)||null,langue:g('c-langue').value,notes:g('c-notes').value.trim(),blacklist:bl,blRaison:bl?g('c-bl-raison').value.trim():''};
   if(!c.nom){alert('Nom requis');return;}
   if(editId){
-    const i=db.clients.findIndex(x=>x.id===editId);if(i!==-1)db.clients[i]=c;
+    const i=db.clients.findIndex(x=>x.id===editId);if(i!==-1){['ctAjoute','ctVu'].forEach(function(k){if(db.clients[i][k]&&c[k]==null)c[k]=db.clients[i][k];});db.clients[i]=c;}
     // Propager les changements nom/tel/langue dans toutes les réservations existantes
     if(oldNom){
       var nbSync=0;
@@ -4841,6 +4841,7 @@ function saveClient(){
     }
   } else db.clients.push(c);
   save();closeModal('m-client');renderClients();renderRes();
+  if(!editId)setTimeout(function(){ctProposer(c.nom);},400);
 }
 function showDetailClient(id){
   const c=db.clients.find(x=>x.id===id);if(!c)return;
@@ -4972,11 +4973,37 @@ async function ctEnregistrer(txt,nom){
   setTimeout(function(){URL.revokeObjectURL(u);},5000);
   return true;
 }
+/* ----- Ajout direct dans les contacts iCloud, par le même relais que le calendrier : oui / non ----- */
+function ctDirect(){return !!(window.CalAuto&&CalAuto.contactOk&&CalAuto.contactOk());}
+function ctFiche(c){
+  var np=ctNomPrenom(c.nom),k=ctTelCle(c.tel),n='Client Facciolini Mobility';
+  if(c.langue&&c.langue!=='fr')n+=' — Langue : '+c.langue.toUpperCase();
+  return {id:String(c.id),nom:np.nom,prenom:np.prenom,tel:k?'+'+k:String(c.tel||'').replace(/[^\d+]/g,''),email:String(c.email||'').trim(),adresse:c.adresse||'',note:n};
+}
+async function ctAjouter(c){
+  showToast('📲 Ajout de '+nomClient(c.nom)+'…');
+  var r=null;try{r=await CalAuto.contact(ctFiche(c));}catch(e){console.error('contact:',e);}
+  if(r&&r.ok){c.ctAjoute=dateLocale();save();showToast(r.deja?'👍 '+nomClient(c.nom)+' est déjà dans tes contacts':'✅ '+nomClient(c.nom)+' ajouté à tes contacts');return true;}
+  alert('Le contact n\'a pas pu être ajouté.\n\nRéessaie plus tard avec le bouton 📲 Répertoire de la fiche client.');return false;
+}
+/* Nouveau client : on demande une seule fois, sauf si son numéro est déjà celui d'un autre client */
+function ctProposer(nom){
+  if(!ctDirect())return;
+  var c=(db.clients||[]).find(function(x){return x.nom===nom;});if(!c||c.ctAjoute||c.ctVu)return;
+  var k=ctTelCle(c.tel);if(!k||db.clients.some(function(x){return x!==c&&ctTelCle(x.tel)===k;}))return;
+  c.ctVu=true;save();
+  if(confirm('Ajouter '+nomClient(c.nom)+' à tes contacts ?'))ctAjouter(c);
+}
 async function exportVCF(){
   var c=(db.clients||[]).find(function(x){return x.id===window._currentClientId;});
   if(!c){alert('Client introuvable');return;}
   if(!c.tel&&!c.email){alert('Ce client n\'a ni téléphone ni email à exporter.');return;}
   trackUsage('export-vcard');
+  if(ctDirect()&&c.tel){
+    var cree=parseInt(String(c.id).slice(0,8),36),ancien=c.ctAjoute||(cree>1.7e12&&cree<Date.UTC(2026,11,15,18));
+    if(confirm(ancien?nomClient(c.nom)+' est normalement déjà dans tes contacts.\n\nL\'ajouter quand même ? (risque de doublon)':'Ajouter '+nomClient(c.nom)+' à tes contacts ?'))ctAjouter(c);
+    return;
+  }
   var ok=await ctEnregistrer(ctVcard(c),String(c.nom||'client').replace(/[^a-zA-Z0-9\-_]/g,'_')+'.vcf');
   if(ok&&!/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(function(){alert('📲 Fiche contact téléchargée !\n\nOuvre-la pour l\'ajouter à ton répertoire (si ce client n\'y est pas déjà).');},300);
 }
@@ -8741,7 +8768,7 @@ function confirmerTrop(){
   var e=etat();if(!confirm('Supprimer '+e.trop+' rendez-vous à venir de ton calendrier ?\n\nC\'est normal si tu viens d\'annuler beaucoup de courses. Sinon, annule et vérifie ta liste de courses.'))return;
   C.sale=true;envoyer({confirme:true});
 }
-window.CalAuto={enEssai:function(){var c=regl();return !!(c&&c.actif&&c.essai);},ouvrir:ouvrir,enregistrer:enregistrer,tester:tester,toutRenvoyer:toutRenvoyer,confirmerTrop:confirmerTrop,remplace:remplace,_liste:liste,_envoyer:envoyer,_C:C,_maj:maj};
+window.CalAuto={contactOk:function(){return !!regl();},contact:function(f){return post({action:'contact',contact:f},40000);},enEssai:function(){var c=regl();return !!(c&&c.actif&&c.essai);},ouvrir:ouvrir,enregistrer:enregistrer,tester:tester,toutRenvoyer:toutRenvoyer,confirmerTrop:confirmerTrop,remplace:remplace,_liste:liste,_envoyer:envoyer,_C:C,_maj:maj};
 var _save=window.save;window.save=function(){var r=_save.apply(this,arguments);if(actif())sale(200);return r;};
 window.addEventListener('online',function(){if(actif())sale();});
 document.addEventListener('visibilitychange',function(){
