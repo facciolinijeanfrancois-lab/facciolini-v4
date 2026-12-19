@@ -1,5 +1,5 @@
-// Facciolini Mobility - Service Worker v7.0
-const CACHE_NAME = 'fm-v7-0';
+// Facciolini Mobility - Service Worker v7.1
+const CACHE_NAME = 'fm-v7-1';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
@@ -29,17 +29,30 @@ self.addEventListener('fetch', e => {
     return;
   }
   if(u.origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        if(res && res.ok){
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
+  /* Réseau d'abord, mais sans attendre indéfiniment : si le réseau ne répond pas en 3 s
+     (mauvaise couverture en voiture) et qu'une copie existe, on ouvre la copie tout de suite.
+     La réponse du réseau, si elle finit par arriver, met quand même la copie à jour pour la prochaine fois. */
+  const reseau = fetch(e.request).then(res => {
+    if(res && res.ok){
+      const clone = res.clone();
+      caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+    }
+    return res;
+  });
+  e.waitUntil(reseau.catch(() => {}));
+  e.respondWith(new Promise(resolve => {
+    let fini = false;
+    const copie = () => caches.match(e.request);
+    const minuterie = setTimeout(() => {
+      copie().then(c => { if(c && !fini){ fini = true; resolve(c); } });
+    }, 3000);
+    reseau.then(res => {
+      if(!fini){ fini = true; clearTimeout(minuterie); resolve(res); }
+    }).catch(() => {
+      clearTimeout(minuterie);
+      copie().then(c => { if(!fini){ fini = true; resolve(c || Response.error()); } });
+    });
+  }));
 });
 
 // Notifications push
