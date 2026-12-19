@@ -356,6 +356,31 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   #res-list,#clients-list{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
 }
 </style>
+<style id="duo-css">
+/* Grand écran tactile : iPhone Duo déplié (669×867 et 951×585), iPad, petite fenêtre.
+   Ne s'applique qu'entre 600 et 1023 px de large ET au moins 500 px de haut :
+   iPhone en portrait (<600 de large), iPhone en paysage (<500 de haut) et ordinateur (≥1024) ne sont pas concernés. */
+@media (min-width:600px) and (max-width:1023px) and (min-height:500px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #app-wrapper,.topbar,.navbar,.content{max-width:none}
+  .page{max-width:1000px;margin:0 auto;padding:20px 24px 40px}
+  #res-list,#clients-list,#partners-list,#carb-list,#frais-list,#partner-history{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:start}
+  #res-list>.item,#clients-list>.item,#partner-history>.item,#partners-list>.card,#carb-list>*,#frais-list>*{margin-bottom:0}
+  #res-list>.empty,#clients-list>.empty,#carb-list>.empty,#frais-list>.empty,#partner-history>:not(.item){grid-column:1/-1}
+  .overlay{align-items:center;justify-content:center;padding:24px}
+  .modal{max-width:640px;border-radius:22px;border-bottom:1px solid var(--border2);max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);margin:0}
+  .modal-handle{display:none}
+  .dt-picker-sheet{border-radius:22px}
+  .fab{right:24px}
+}
+/* Déplié en paysage : tableau de bord sur deux colonnes */
+@media (min-width:840px) and (max-width:1023px) and (min-height:500px){
+  #page-dash.active{column-count:2;column-gap:16px}
+  #page-dash>*{break-inside:avoid}
+  #page-dash>.mnav,#page-dash>.card-gold{column-span:all}
+}
+</style>
 <script id="wa-mac-fix">
 /* WhatsApp sur ordinateur (Mac/PC) : l'application WhatsApp abîme les émojis reçus par lien
    (ils deviennent des « ◆? »). Sur ordinateur uniquement, on remplace les émojis de début de ligne
