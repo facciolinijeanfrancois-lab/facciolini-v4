@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="fm-build" content="202612191745">
+<meta name="fm-build" content="202612192030">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Facciolini Mobility</title>
@@ -408,7 +408,39 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   html,body{background:#040710}
   .content{background:var(--bg)}
 }
+/* App installée : après une rotation (portrait puis paysage), iOS rend parfois l'écran de l'app trop court
+   (il garde la bande de l'heure en haut ET sur le côté). Le menu remontait et laissait une bande vide en bas.
+   Le petit script « ios-hauteur » mesure l'écart et redescend le menu et le contenu à leur place.
+   Quand iOS ne se trompe pas, l'écart vaut 0 et rien ne bouge. */
+@media (display-mode:standalone){
+  .navbar{margin-bottom:calc(0px - var(--ios-gap,0px))}
+  .content{bottom:calc(var(--nav-h) - var(--ios-gap,0px))}
+  .fab{bottom:calc(var(--nav-h) + 18px - var(--ios-gap,0px))}
+}
 </style>
+<script id="ios-hauteur">
+(function(){
+  try{
+    if(!window.matchMedia||!matchMedia('(display-mode:standalone)').matches) return;
+    var pr=document.createElement('div');
+    pr.setAttribute('aria-hidden','true');
+    pr.style.cssText='position:absolute;top:0;left:0;width:1px;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+    function champActif(){var a=document.activeElement;return a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);}
+    function mesure(){
+      if(!pr.parentNode&&document.body) document.body.appendChild(pr);
+      var g=0;
+      if(pr.parentNode&&!champActif()){g=pr.offsetHeight-window.innerHeight;if(!(g>0&&g<200))g=0;}
+      document.documentElement.style.setProperty('--ios-gap',g+'px');
+    }
+    function plusTard(){mesure();setTimeout(mesure,300);setTimeout(mesure,1000);setTimeout(mesure,2500);}
+    window.addEventListener('resize',plusTard);
+    window.addEventListener('orientationchange',plusTard);
+    document.addEventListener('focusin',mesure);
+    document.addEventListener('focusout',function(){setTimeout(mesure,300);});
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',plusTard); else plusTard();
+  }catch(e){}
+})();
+</script>
 <script id="wa-mac-fix">
 /* WhatsApp sur ordinateur (Mac/PC) : l'application WhatsApp abîme les émojis reçus par lien
    (ils deviennent des « ◆? »). Sur ordinateur uniquement, on remplace les émojis de début de ligne
