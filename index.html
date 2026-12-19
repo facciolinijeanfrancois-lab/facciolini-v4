@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="fm-build" content="202610251657">
+<meta name="fm-build" content="202612191745">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Facciolini Mobility</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#e8a020">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- App installée (écran d'accueil) : barre d'état noire, dans la continuité de la barre de l'app.
+     Avec « black-translucent », iOS laissait une bande beige (en haut en portrait, à droite en paysage sur l'iPhone Duo). -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Facciolini">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -375,10 +377,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   .fab{right:24px}
 }
 /* Déplié en paysage : tableau de bord sur deux colonnes */
-@media (min-width:840px) and (max-width:1023px) and (min-height:500px){
+@media (min-width:640px) and (max-width:1023px) and (min-height:500px){
   #page-dash.active{column-count:2;column-gap:16px}
   #page-dash>*{break-inside:avoid}
   #page-dash>.mnav,#page-dash>.card-gold{column-span:all}
+}
+/* Grand écran tactile (iPhone Duo déplié, iPad) : tout le menu dans la barre du bas, plus besoin du bouton « Plus ». */
+@media (min-width:600px) and (max-width:1023px) and (min-height:500px){
+  .navbar .nav-btn.nav-desk{display:flex!important}
+  .navbar .nav-btn.nav-mob{display:none!important}
+  .navbar .nav-btn{font-size:0.64rem}
 }
 /* Téléphone tourné en paysage (iPhone, iPhone Duo plié) : peu de hauteur.
    Barres du haut et du bas plus fines, icône et texte du menu côte à côte : plus de place pour le contenu.
@@ -389,6 +397,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   .topbar-date{font-size:0.66rem}
   .navbar .nav-btn{flex-direction:row;gap:6px;font-size:0.68rem}
   .navbar .nav-btn .nav-icon{width:19px;height:19px}
+}
+</style>
+<style id="bandes-ios-css">
+/* App installée sur iPhone Duo : iOS peut laisser une bande libre autour de l'heure / du wifi
+   (à droite et en bas en paysage). Elle prend la couleur du fond de la page : on la met sombre comme les barres.
+   Le contenu (.content) garde son fond clair : rien ne change à l'intérieur de l'app.
+   Seulement pour l'app installée sur grand écran (là, le contenu occupe toute la largeur). */
+@media (display-mode:standalone) and (min-width:600px) and (max-width:1023px) and (min-height:500px){
+  html,body{background:#040710}
+  .content{background:var(--bg)}
 }
 </style>
 <script id="wa-mac-fix">
