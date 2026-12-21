@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="fm-build" content="202612192030">
+<meta name="fm-build" content="202612211130">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Facciolini Mobility</title>
@@ -12,7 +12,16 @@
      Avec « black-translucent », iOS laissait une bande beige (en haut en portrait, à droite en paysage sur l'iPhone Duo). -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Facciolini">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script id="polices">
+/* Polices Google : demandées seulement APRÈS le chargement complet de l'app.
+   Avant, si Google ne répondait pas (réseau faible) et qu'iOS avait déchargé la page en arrière-plan,
+   l'écran restait tout blanc au retour. En attendant, l'app s'affiche avec les polices de l'appareil. */
+window.addEventListener('load',function(){setTimeout(function(){
+  var l=document.createElement('link');l.rel='stylesheet';l.media='print';l.onload=function(){l.onload=null;l.media='all';};
+  l.href='https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap';
+  document.head.appendChild(l);
+},0);});
+</script>
 <style>
 :root{--bg:#f4f1ec;--bg2:#ffffff;--bg3:#ede9e3;--bg4:#e8e4de;--card:#ffffff;--card2:#f8f5f0;--border:#e8e4de;--border2:#d0ccc6;--gold:#c9a84c;--gold2:#e8b86d;--gold3:#f0d080;--blue:#2563eb;--blue2:#3b82f6;--green:#16a34a;--green2:#22c55e;--red:#dc2626;--red2:#ef4444;--purple:#7c3aed;--purple2:#9d5ff5;--orange:#ea580c;--orange2:#f97316;--text:#1a1a1a;--text2:#666666;--text3:#aaaaaa;--text4:#dddddd;--radius:22px;--radius-sm:14px;--radius-xs:9px;--nav-h:72px;--top-h:64px;--shadow:0 4px 16px rgba(0,0,0,0.08);--shadow-gold:0 4px 16px rgba(201,168,76,0.2);}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1760,6 +1769,14 @@ const SEUIL_TVA=25000,ALERTE_TVA=20000;
 const KM_ROUTE=1.3;
 function kmVolOiseau(a,b){const R=6371,t=Math.PI/180,dLa=(b.lat-a.lat)*t,dLo=(b.lon-a.lon)*t;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
 function kmRoute(a,b){if(!a||!b||!isFinite(a.lat)||!isFinite(b.lat))return 0;return Math.round(kmVolOiseau(a,b)*KM_ROUTE*10)/10;}
+/* Recherche sans tenir compte des accents, tirets, apostrophes ni de l'ordre des mots : « reves » trouve « Rêves et Réalité » */
+function chercheOk(q,textes,tel){
+  var plat=function(x){return normTxt(String(x||'').replace(/œ/gi,'oe').replace(/æ/gi,'ae'));};
+  var mots=plat(q).split(' ').filter(Boolean),t=plat((textes||[]).join(' '));
+  if(mots.length&&mots.every(function(m){return t.indexOf(m)!==-1;}))return true;
+  if(tel&&/^[\d\s+().\/-]+$/.test(String(q).trim())){var c=String(q).replace(/\D/g,''),n=String(tel).replace(/\D/g,'');if(c&&(n.indexOf(c)!==-1||(c[0]==='0'&&c.length>3&&n.indexOf(c.replace(/^0+/,''))!==-1)))return true;}
+  return false;
+}
 function normTxt(t){return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
 function coordsAeroport(txt){
   const t=normTxt(txt);const fav=n=>(db.favAddresses||[]).find(f=>normTxt(f.nom).includes(n)&&f.lat);
@@ -2212,7 +2229,7 @@ function renderRes(){
   // Recherche texte
   var searchEl=document.getElementById('res-search');
   var search=searchEl?searchEl.value.toLowerCase().trim():'';
-  if(search){res=res.filter(function(r){return (r.clientNom||'').toLowerCase().includes(search)||(r.depart||'').toLowerCase().includes(search)||(r.arrivee||'').toLowerCase().includes(search)||(r.vol||'').toLowerCase().includes(search)||(r.notes||'').toLowerCase().includes(search);});}
+  if(search){res=res.filter(function(r){return chercheOk(search,[r.clientNom,r.depart,r.arrivee,r.vol,r.notes]);});}
   // Filtre paiement
   if(payFilter!=='tous'){res=res.filter(function(r){return payMatch(r,payFilter);});}
   var delBtn=document.getElementById('btn-del-pay-filter');if(delBtn)delBtn.style.display=payFilter!=='tous'&&res.length?'inline-block':'none';
@@ -2287,7 +2304,7 @@ function renderClients(){
   else if(clientSort==='courses')clients.sort(function(a,b){return cntRes(b.nom)-cntRes(a.nom);});
   else if(clientSort==='ca')clients.sort(function(a,b){var ga=db.reservations.filter(r=>r.clientNom===a.nom&&r.statut!=='annule').reduce((s,r)=>{var c=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return s+Math.max(0,prixMoi(r)-c);},0);var gb=db.reservations.filter(r=>r.clientNom===b.nom&&r.statut!=='annule').reduce((s,r)=>{var c=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return s+Math.max(0,prixMoi(r)-c);},0);return gb-ga;});
   else if(clientSort==='recent')clients.sort(function(a,b){var la=db.reservations.filter(r=>r.clientNom===a.nom).sort((x,y)=>new Date(y.dateAller)-new Date(x.dateAller))[0];var lb=db.reservations.filter(r=>r.clientNom===b.nom).sort((x,y)=>new Date(y.dateAller)-new Date(x.dateAller))[0];return (lb?new Date(lb.dateAller):0)-(la?new Date(la.dateAller):0);});
-  if(search)clients=clients.filter(function(c){return c.nom.toLowerCase().includes(search)||(c.tel||'').includes(search);});
+  if(search)clients=clients.filter(function(c){return chercheOk(search,[c.nom],c.tel);});
   var el=document.getElementById('clients-list');if(!el)return;
   if(!clients.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div><div class="empty-text">Créés automatiquement lors des réservations</div></div>';return;}
   var html='';
@@ -4016,8 +4033,28 @@ var currentDetailId=null;
 (function(){
   var _open=window.open;
   function surOrdi(){var ua=navigator.userAgent||'';if(/Android|iPhone|iPad|iPod|Mobile/i.test(ua))return false;if(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)return false;return true;}
+  /* App installée sur iPhone : window.open laisse une page blanche par-dessus l'app au retour de WhatsApp ou des SMS.
+     On ouvre donc WhatsApp / Messages directement, sans page intermédiaire. */
+  function appIphone(){var ua=navigator.userAgent||'';return (/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))&&(navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode:standalone)').matches));}
+  function ouvrirDirect(lien,secours){
+    window.location.href=lien;
+    if(!secours)return;
+    setTimeout(function(){
+      if(document.hidden||document.getElementById('wa-secours'))return;
+      var b=document.createElement('button');b.id='wa-secours';b.type='button';b.textContent='WhatsApp ne s\'est pas ouvert ? Touche ici';
+      b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,72px) + 16px);z-index:9999;background:#25D366;color:#fff;border:none;border-radius:24px;padding:13px 18px;font-weight:700;font-size:0.85rem;box-shadow:0 4px 18px rgba(0,0,0,0.3)';
+      var fin=function(){b.remove();document.removeEventListener('visibilitychange',fin);};
+      b.onclick=function(){fin();_open.call(window,secours,'_blank');};
+      document.addEventListener('visibilitychange',fin);document.body.appendChild(b);setTimeout(fin,10000);
+    },2500);
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');
+    if(a&&appIphone()){e.preventDefault();window.open(a.getAttribute('href'),'_blank');}
+  });
   window.open=function(url){
     try{
+      if(typeof url==='string'&&/^sms:/.test(url)&&appIphone()){ouvrirDirect(url);return null;}
       if(typeof url==='string'&&/^https:\/\/wa\.me\//.test(url)){
         var m=url.match(/^https:\/\/wa\.me\/([^?]*)(?:\?text=(.*))?$/);
         if(m){
@@ -4030,7 +4067,9 @@ var currentDetailId=null;
             try{clearTimeout(window._toastTimer);window._toastTimer=setTimeout(function(){var t=g('app-toast');if(t)t.classList.remove('show');},6000);}catch(e){}
             return _open.call(window,'https://wa.me/'+tel,'_blank');
           }
-          return _open.call(window,'https://wa.me/'+tel+(txt?'?text='+encodeURIComponent(txt):''),'_blank');
+          var web='https://wa.me/'+tel+(txt?'?text='+encodeURIComponent(txt):'');
+          if(appIphone()){var pr=[];if(tel)pr.push('phone='+tel);if(txt)pr.push('text='+encodeURIComponent(txt));ouvrirDirect('whatsapp://send'+(pr.length?'?'+pr.join('&'):''),web);return null;}
+          return _open.call(window,web,'_blank');
         }
       }
     }catch(e){console.error('wa.me',e);}
@@ -4902,7 +4941,7 @@ function delFrais2(id){if(confirm("Supprimer ce frais ?")){versCorbeille('frais'
 function markVmt(id,leg){const r=db.reservations.find(r=>r.id===id);if(r){if(leg!=='retour')r.vmtRecu=true;if(leg!=='aller'&&leg!=='tout'&&estSplit(r))r.vmtRecuRetour=true;if(!leg&&estSplit(r))r.vmtRecuRetour=true;save();try{renderDash();}catch(e){}try{renderRes();}catch(e){}try{renderAll();}catch(e){}if(typeof showToast==='function')showToast('✓ Virement reçu');}}
 
 
-function openClientModal(editId){const c=editId?db.clients.find(x=>x.id===editId):null;sv('client-modal-title',c?'Modifier client':'Nouveau client');g('c-edit-id').value=editId||'';g('c-nom').value=c?.nom||'';g('c-tel').value=c?.tel||'';g('c-email').value=c?.email||'';g('c-adresse').value=c?.adresse||'';g('c-notes').value=c?.notes||'';g('c-blacklist').checked=c?.blacklist||false;g('c-bl-raison').value=c?.blRaison||'';g('c-bl-fg').style.display=c?.blacklist?'block':'none';setChips('c-langue-chips','c-langue',c?.langue||'fr');openModal('m-client');}
+function openClientModal(editId){const c=editId?db.clients.find(x=>x.id===editId):null;sv('client-modal-title',c?'Modifier client':'Nouveau client');g('c-edit-id').value=editId||'';g('c-nom').value=c?.nom||'';g('c-tel').value=c?.tel||'';g('c-email').value=c?.email||'';g('c-adresse').value=c?.adresse||'';g('c-lat').value=c?.lat||'';g('c-lon').value=c?.lon||'';g('c-notes').value=c?.notes||'';g('c-blacklist').checked=c?.blacklist||false;g('c-bl-raison').value=c?.blRaison||'';g('c-bl-fg').style.display=c?.blacklist?'block':'none';setChips('c-langue-chips','c-langue',c?.langue||'fr');openModal('m-client');}
 function saveClient(){
   const editId=g('c-edit-id').value,bl=g('c-blacklist').checked;
   const oldClient=editId?db.clients.find(x=>x.id===editId):null;
@@ -5140,7 +5179,7 @@ async function ctTelecharger(){
   g('ct-contenu').innerHTML='<div class="alert alert-green" style="display:block;line-height:1.55"><b>Fichier prêt : '+l.length+' contact'+(l.length>1?'s':'')+'</b><br>Ouvre-le (dossier Téléchargements) et accepte l\'ajout. Fais-le sur un seul appareil : iCloud copie ensuite sur l\'autre.<br><b>N\'ouvre ce fichier qu\'une seule fois</b>, sinon tu risques des doublons.</div>';
   _ct=null;
 }
-function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&(c.nom.toLowerCase().includes(q)||(c.tel||'').includes(q))).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+'</div><div class="ac-sub">'+escH(c.tel||'')+(c.adresse?' · '+escH(c.adresse.substring(0,30)):'')+'</div></div>').join('');drop.style.display='block';}
+function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&chercheOk(q,[c.nom],c.tel)).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+'</div><div class="ac-sub">'+escH(c.tel||'')+(c.adresse?' · '+escH(c.adresse.substring(0,30)):'')+'</div></div>').join('');drop.style.display='block';}
 function fillClient(id){const c=db.clients.find(x=>x.id===id);if(!c)return;g('r-client-nom').value=c.nom;g('r-client-tel').value=c.tel||'';setChips('r-langue-chips','r-langue',c.langue||'fr');g('ac-client-drop').style.display='none';const svc=g('r-service')?.value||'depose';const isRec=(svc==='recuperation');const addrField=isRec?'r-arrivee':'r-depart';const latField=isRec?'r-arr-lat':'r-dep-lat';const lonField=isRec?'r-arr-lon':'r-dep-lon';const acKey=isRec?'r-arrivee':'r-depart';const otherKey=isRec?'r-depart':'r-arrivee';if(c.adresse&&!g(addrField).value){g(addrField).value=c.adresse;if(c.lat&&c.lon){acC[acKey]={lat:c.lat,lon:c.lon};if(g(latField))g(latField).value=c.lat;if(g(lonField))g(lonField).value=c.lon;}assurerDistanceAller();}updCalc();setTimeout(showClientAddrBtns,100);}
 function openFraisModal(editId,preset){sv('frais-modal-title',editId?'Modifier frais':(preset==='parking-zav'?'Recharge carte parking':'Nouveau frais'));g('frais-edit-id').value=editId||'';const f=editId?db.frais.find(x=>x.id===editId):(preset==='parking-zav'?{type:'parking',desc:'Recharge carte parking Zaventem (P15)',fournisseur:'Brussels Airport',date:dateLocale(),montant:''}:null);g('frais-desc').value=f?.desc||'';g('frais-date').value=f?.date||dateLocale();g('frais-montant').value=f?.montant||'';g('frais-fournisseur').value=f?.fournisseur||'';setChips('frais-type-chips','frais-type',f?.type||'entretien');openModal('m-frais');}
 function saveFrais(){const editId=g('frais-edit-id').value;const f={id:editId||genId(),type:g('frais-type').value,desc:g('frais-desc').value.trim(),date:g('frais-date').value,montant:parseFloat(g('frais-montant').value)||0,fournisseur:g('frais-fournisseur').value.trim(),paiement:(g('frais-paiement')&&g('frais-paiement').value)||'bancontact'};if(!f.montant||!f.date){alert('Date et montant requis');return;}if(editId){const i=db.frais.findIndex(x=>x.id===editId);if(i!==-1)db.frais[i]=f;}else db.frais.push(f);save();closeModal('m-frais');renderFin();}
@@ -5254,11 +5293,37 @@ async function gAutocomplete(q,role,signal){
     body:JSON.stringify({input:q,languageCode:'fr',sessionToken:gJeton(role),includedRegionCodes:['be','fr','nl','lu','de'],locationBias:{circle:{center:{latitude:homeLat,longitude:homeLon},radius:50000}}})});
   if(!r.ok){if(r.status===403||r.status===429)window._gPanne=true;throw new Error('google '+r.status);}
   const j=await r.json();
-  return (j.suggestions||[]).filter(function(x){return x.placePrediction;}).slice(0,6).map(function(x){var p=x.placePrediction,sf=p.structuredFormat||{};return {id:p.placeId,main:(sf.mainText&&sf.mainText.text)||p.text.text,sub:((sf.secondaryText&&sf.secondaryText.text)||'').replace(/, (Belgique|Belgium|België)$/,''),full:p.text.text};});
+  return (j.suggestions||[]).filter(function(x){return x.placePrediction;}).slice(0,6).map(function(x){var p=x.placePrediction,sf=p.structuredFormat||{};return {id:p.placeId,types:p.types||[],main:(sf.mainText&&sf.mainText.text)||p.text.text,sub:((sf.secondaryText&&sf.secondaryText.text)||'').replace(/, (Belgique|Belgium|België)$/,''),full:p.text.text};});
+}
+/* Google affiche « Rue X 131b » dans la liste, mais renvoie ensuite l'adresse sans le « b », voire sans numéro.
+   On remet le numéro choisi, uniquement pour une rue ou une maison (jamais pour un hôtel, un aéroport…). */
+function acGarderNumero(label,it,tape){
+  try{
+    var ty=it.types||[];if(!ty.some(function(t){return /^(route|street_address|premise|subpremise)$/.test(t);}))return label;
+    var N='\\d{1,4}(?:\\s?[a-zA-Z](?![a-zA-Z]))?(?:[\\/-]\\d{1,4}[a-zA-Z]?)?',main=String(it.main||'').trim();
+    var plat=function(x){return String(x).replace(/\s+/g,'').toLowerCase();};
+    var m=main.match(new RegExp('\\s('+N+')$'))||main.match(new RegExp('^('+N+'),?\\s')),num=m?m[1]:'';
+    if(!num||plat(tape).indexOf(plat(num))<0){
+      /* la liste ne montrait que la rue : on reprend le numéro tapé (pas « 11 » dans « rue du 11 novembre ») */
+      if(ty.indexOf('route')<0)return label;
+      num='';var re=new RegExp('(?:^|[\\s,])('+N+')(?=[\\s,]|$)(?!\\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\\b)','gi'),x;
+      while((x=re.exec(String(tape)))){if((' '+main.toLowerCase()+' ').indexOf(' '+x[1].toLowerCase()+' ')<0)num=x[1];}
+      if(!num)return label;
+    }
+    var seg=label.split(','),rue=seg[0].trim();
+    if(/^\d{4,5}\s/.test(rue))return label; /* pas de rue dans l'adresse */
+    var a=rue.match(new RegExp('\\s('+N+')$')),d=rue.match(new RegExp('^('+N+'),?\\s')),deja=a?a[1]:(d?d[1]:'');
+    if(deja){
+      if(plat(num)===plat(deja)||plat(num).indexOf(plat(deja))!==0||/^\d/.test(plat(num).slice(plat(deja).length)))return label;
+      rue=a?rue.slice(0,rue.length-deja.length)+num:num+rue.slice(deja.length);
+    }else rue+=' '+num;
+    seg[0]=rue;return seg.join(',');
+  }catch(e){return label;}
 }
 async function acSelG(role,i){
   const it=(acGItems[role]||[])[i];if(!it)return;
   const drop=document.querySelector('.ac-drop[style*="block"]');
+  const _d=window._acDernier&&window._acDernier[role],tape=(_d&&_d.input&&_d.input.value)||'';
   let lat=null,lon=null,label=(it.full||it.main).replace(/, (Belgique|Belgium|België)$/,'');
   try{
     gCompter();
@@ -5267,6 +5332,7 @@ async function acSelG(role,i){
     clearTimeout(to);
     if(r.ok){const j=await r.json();if(j.location){lat=j.location.latitude;lon=j.location.longitude;}if(j.formattedAddress)label=j.formattedAddress.replace(/, (Belgique|Belgium|België)$/,'');}
   }catch(e){console.error('google details',e);}
+  label=acGarderNumero(label,it,tape);
   delete acGTok[role]; /* la session se termine avec le choix de l'adresse */
   if(lat==null){try{const c=await geocoderAdresse(label);if(c){lat=c.lat;lon=c.lon;}}catch(e){}}
   if(lat==null){
@@ -5347,6 +5413,7 @@ async function acSearch(input,dropId,role,forcerOsm){
       let rue=p.street||((p.osm_key==='highway')?p.name:'');
       let numero=p.housenumber||'';let ajoute=false;
       if(!numero&&num&&rue){numero=num;ajoute=true;}
+      else if(numero&&num&&/^\d+$/.test(numero)&&num.toLowerCase().indexOf(numero)===0&&/^[a-z]/i.test(num.slice(numero.length)))numero=num;
       const ligne=rue?(rue+(numero?' '+numero:'')):'';
       const main=[p.name&&p.name!==rue?p.name:null,ligne||null].filter(Boolean).join(', ')||p.name||'';
       const city=p.city||p.town||p.village||p.locality||'';

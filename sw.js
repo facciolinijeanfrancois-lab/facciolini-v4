@@ -1,5 +1,5 @@
 // Facciolini Mobility - Service Worker v7.1
-const CACHE_NAME = 'fm-v7-3';
+const CACHE_NAME = 'fm-v7-4';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
@@ -32,7 +32,10 @@ self.addEventListener('fetch', e => {
   /* Réseau d'abord, mais sans attendre indéfiniment : si le réseau ne répond pas en 3 s
      (mauvaise couverture en voiture) et qu'une copie existe, on ouvre la copie tout de suite.
      La réponse du réseau, si elle finit par arriver, met quand même la copie à jour pour la prochaine fois. */
-  const reseau = fetch(e.request).then(res => {
+  /* Ouverture de l'app : on demande toujours la version à jour. Sinon, quand iOS recharge la page au retour
+     dans l'app, il peut reprendre une ancienne version gardée dans son propre cache. */
+  const demande = e.request.mode === 'navigate' ? fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}) : fetch(e.request);
+  const reseau = demande.then(res => {
     if(res && res.ok){
       const clone = res.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
