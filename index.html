@@ -993,7 +993,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="res-section">
     <div class="res-section-title">🚗 Véhicule & passagers</div>
     <div class="fr">
-      <div class="fg"><label class="fl">Véhicule</label><select class="fs" id="r-vehicule" onchange="checkCapaciteApp()"><option value="0">🚗 Seat Leon</option><option value="1">🚐 Talento (+20€)</option></select></div>
+      <div class="fg"><label class="fl">Véhicule</label><select class="fs" id="r-vehicule" onchange="checkCapaciteApp()"><option value="0">🚗 Seat Leon</option><option value="1">🚐 Talento (+15 à 20€)</option></select></div>
       <div class="fg"><label class="fl">Passagers</label><input type="number" class="fi" id="r-passagers" value="1" min="1" max="30" oninput="checkCapaciteApp()"></div>
       <div id="r-capacite-hint" style="display:none;font-size:0.78rem;margin:-6px 0 12px;padding:8px 10px;border-radius:8px"></div>
     </div>
@@ -1685,7 +1685,7 @@ function getPrixFixeZone(depTxt,arrTxt,isTalento,_inverse){
   var isCharleroi = estAeroport && (a.indexOf('charleroi')!==-1 || /\bcrl\b/i.test(a) || a.indexOf('gosselies')!==-1 || a.indexOf('brussels south')!==-1);
   var isZaventem  = estAeroport && (a.indexOf('zaventem')!==-1 || /\bbru\b/i.test(a) || a.indexOf('brussels airport')!==-1 || a.indexOf('bruxelles national')!==-1 || a.indexOf('brussel nationaal')!==-1);
 
-  if(isCarnieres&&isCharleroi)return isTalento?80:60;
+  if(isCarnieres&&isCharleroi)return isTalento?75:60;
   if(isCarnieres&&isZaventem)return isTalento?120:95;
   /* même prix dans l'autre sens (aéroport → Carnières / Morlanwelz) */
   return _inverse?null:getPrixFixeZone(arrTxt,depTxt,isTalento,true);
@@ -1704,12 +1704,13 @@ function prixAuKm(km,isAR,isTalento,kmRet){
 /* ===== PRIX : MÊMES RÈGLES QUE LE SITE (calculateur, 21/12/2026) =====
    À modifier aux deux endroits en même temps : ici et dans index.html du site (_prixSimple, _prixTrajet, _parisFixe).
    1) 1,50 €/km, minimum 60 €, arrondi aux 5 € supérieurs ; minivan +20 € par trajet
+      (+15 € quand la berline est à 60 € vers ou depuis l'aéroport de Charleroi : 75 €)
    2) Paris en berline : 320 € CDG, 370 € Orly et Gare du Nord
    3) Nivelles <-> Zaventem : 80 € en berline
    4) Départ ET arrivée à plus de 33 km de Carnières : au moins 0,61 € par km de la boucle complète
    5) Même prix dans les deux sens : un départ d'aéroport est compté comme le trajet vers l'aéroport */
 var AEROPORTS_PRIX=[[50.46364,4.46617],[50.89837,4.48249],[50.63821,5.44095],[50.5665,3.10195],[49.00689,2.57108],[48.73006,2.36783],[49.45432,2.11167],[51.4519,5.37488],[52.32698,4.74151],[49.63479,6.21625],[50.86778,7.13896],[51.28723,6.76206],[51.20031,2.87393]];
-var MIN_BOUCLE=0.61,RAYON_REGION=33;
+var MIN_BOUCLE=0.61,RAYON_REGION=33,SUP_MINIVAN_CRL=15;
 function aeroportProche(p){if(!p||!p.lat||!p.lon)return null;return AEROPORTS_PRIX.find(function(a){return Math.abs(p.lat-a[0])<0.02&&Math.abs(p.lon-a[1])<0.03;})||null;}
 /* « Aéroport de… » : toujours le même point que sur le site, pour avoir les mêmes km */
 function calerAeroport(p,txt){
@@ -1733,7 +1734,7 @@ function nivellesZaventem(dep,arr){
 function prixSimple(dep,arr,km,isTalento){
   km=Math.round(parseFloat(km)||0);
   var t=db.settings.tarifs,sup=isTalento?t.camion:0;
-  if(!isTalento){var f=parisFixe(dep,arr,km);if(f)return {prix:f,lib:'Forfait Paris '+f+'€'};}
+  if(!isTalento){var f=parisFixe(dep,arr,km);if(f)return {prix:f,lib:'Forfait Paris '+f+'€',sup:0};}
   var p=Math.max(t.min,roundTo(km*(km>t.rayon?t.long:t.court),t.round)),lib='';
   var dD=distDepuisBaseKm(dep)||0,dA=distDepuisBaseKm(arr)||0;
   if(Math.min(dD,dA)>RAYON_REGION){
@@ -1741,7 +1742,8 @@ function prixSimple(dep,arr,km,isTalento){
     if(plancher-p>=10){p=plancher;lib='Prix zone éloignée';}
   }
   if(nivellesZaventem(dep,arr)&&p<80){p=80;lib='Tarif fixe Nivelles ↔ Zaventem';}
-  return {prix:p+sup,lib:lib};
+  if(isTalento&&p===60&&(aeroportProche(dep)===AEROPORTS_PRIX[0]||aeroportProche(arr)===AEROPORTS_PRIX[0]))sup=Math.min(sup,SUP_MINIVAN_CRL);
+  return {prix:p+sup,lib:lib,sup:sup};
 }
 /* km vers l'aéroport quand le trajet en part. Gardés en mémoire ; rappel() est appelé quand ils arrivent. */
 var KM_INVERSE={},KM_INVERSE_ATTENTE={};
@@ -1772,7 +1774,7 @@ function prixReservation(type,isTalento,dist,prixFixe){
   var arrets=nbArretsForm()>0,isAR=type==='ar-diff'||type==='ar-jour',km=kmExact('r-distance',dist);
   var simple=prixTrajet(dep,arr,km,isTalento,arrets,updCalc),lib=simple.lib;
   var aller=prixFixe!==null?(arrets?prixFixeAvecArrets(prixFixe,km,false,isTalento).pb:prixFixe):simple.prix;
-  if(!isAR)return {prix:aller,lib:lib};
+  if(!isAR)return {prix:aller,lib:lib,sup:simple.sup};
   var retour=null;
   if(type==='ar-diff'){
     var rdT=val('r-depart-retour'),raT=val('r-arrivee-retour'),rd=calerAeroport(acC['r-depart-retour'],rdT),ra=calerAeroport(acC['r-arrivee-retour'],raT);
@@ -1785,7 +1787,7 @@ function prixReservation(type,isTalento,dist,prixFixe){
   }else if(prixFixe===null){
     var km2=parseFloat(val('r-distance-retour-jour'));if(km2>0&&Math.abs(km2-km)>10)retour=prixAuKm(km2,false,isTalento);
   }
-  return {prix:aller+(retour===null?aller:retour),lib:lib,retourDiff:retour!==null&&retour!==aller?retour:null};
+  return {prix:aller+(retour===null?aller:retour),lib:lib,sup:simple.sup,retourDiff:retour!==null&&retour!==aller?retour:null};
 }
 function prixKmBrut(km,isAR,isTalento,kmRet){return prixAuKm(km,isAR,isTalento,kmRet);}
 /* Tarif fixe (Carnières → aéroport) quand il y a des arrêts en plus : on facture le trajet complet
@@ -1794,6 +1796,7 @@ function prixFixeAvecArrets(fixe,km,isAR,isTalento,kmRet){
   var f=isAR?fixe*2:fixe;
   if(!(km>0))return {pb:f,km:false};
   var k=prixKmBrut(km,isAR,isTalento,kmRet);
+  if(isTalento&&fixe===75&&k<=80*(isAR?2:1))k=f; /* un petit arrêt ne change pas le tarif fixe Charleroi */
   return k>f?{pb:k,km:true}:{pb:f,km:false};
 }
 function dateDuJour(){var t=new Date().toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1);}
@@ -2194,7 +2197,7 @@ function changeMonth(d){
 function nomVeh(i){const v=db.settings&&db.settings.vehicles&&db.settings.vehicles[i];return (v&&v.nom)||(i===0?'Berline':'Van');}
 function majNomsVehicules(){
   [0,1].forEach(i=>{document.querySelectorAll('.veh-nom-'+i).forEach(el=>{el.textContent=nomVeh(i);});});
-  const sel=g('r-vehicule');if(sel&&sel.options.length>=2){sel.options[0].textContent='🚗 '+nomVeh(0);sel.options[1].textContent='🚐 '+nomVeh(1)+' (+'+((db.settings.tarifs&&db.settings.tarifs.camion)||20)+'€)';}
+  const sel=g('r-vehicule');if(sel&&sel.options.length>=2){sel.options[0].textContent='🚗 '+nomVeh(0);sel.options[1].textContent='🚐 '+nomVeh(1)+' (+15 à '+((db.settings.tarifs&&db.settings.tarifs.camion)||20)+'€)';}
 }
 function renderAll(){try{majNomsVehicules();}catch(e){}try{majBoutonAnnulerImport();}catch(e){}try{const _pe=g('page-encaisser');if(_pe&&_pe.classList.contains('active'))renderEncaisser();}catch(e){}try{const _pp=g('page-partners');if(_pp&&_pp.classList.contains('active'))renderPartners();const _pm=g('m-part-mois');if(_pm&&_pm.classList.contains('open'))renderPartMois();}catch(e){}
   const now=new Date();
@@ -3563,7 +3566,7 @@ function updCalc(){try{if((g('r-confie')||{}).value)majConfieUI();}catch(e){}try
       sv('r-devis-detail','Tarif fixe Carnières'+(prixFixe2>=95?' → Zaventem':' → Charleroi')+' · '+prixFixe2+'€'+((type2==='ar-diff'||type2==='ar-jour')?(_pf.retourDiff?' + retour '+_pf.retourDiff+'€':' × 2 (A/R)'):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':''));
     }else{
       const _pr=prixReservation(type2,isTalento,dist,null);
-      sv('r-devis-detail',dist+'km '+(_pr.lib?'· '+_pr.lib:'× '+tarif.toFixed(2)+'€/km')+(distR2>0?' + '+distR2+'km retour':'')+(isTalento?' +'+(t.camion*((type2==='ar-diff'||type2==='ar-jour')?2:1))+'€'+((type2==='ar-diff'||type2==='ar-jour')?' (Talento ×2)':''):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':'')+' · Arrondi '+t.round+'€');
+      sv('r-devis-detail',dist+'km '+(_pr.lib?'· '+_pr.lib:'× '+tarif.toFixed(2)+'€/km')+(distR2>0?' + '+distR2+'km retour':'')+(isTalento?' +'+(_pr.sup*((type2==='ar-diff'||type2==='ar-jour')?2:1))+'€'+((type2==='ar-diff'||type2==='ar-jour')?' (Talento ×2)':''):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':'')+' · Arrondi '+t.round+'€');
     }
     /* Prix rempli par l'appli (pas tapé à la main) : il suit le calcul quand une adresse change */
     const _pe=g('r-prix'),_suit=!acC['prixManual']&&acC['devis']&&ps&&ps!==acC['devis']&&_pe&&parseFloat(_pe.value)===parseFloat(acC['devis']);
@@ -6185,7 +6188,7 @@ async function calcDevisPrix(){
         ps=type==='ar'?pS.prix*2:pS.prix;
         if(type==='ar'&&t.remiseAR)ps=Math.max(0,ps-t.remiseAR);
         if(pr)pr.textContent=ps+' €';
-        if(dd)dd.textContent=km+'km'+(type==='ar'?' × 2 (A/R)':'')+(pS.lib?' · '+pS.lib:' × '+tarif.toFixed(2)+'€/km')+(isTalento?' +'+(t.camion*(type==='ar'?2:1))+'€ '+nomVeh(1)+(type==='ar'?' (×2)':''):'')+((type==='ar'&&t.remiseAR)?' · Remise A/R -'+t.remiseAR+'€':'')+(pS.lib?'':' · min '+t.min+'€ · arrondi '+t.round+'€');
+        if(dd)dd.textContent=km+'km'+(type==='ar'?' × 2 (A/R)':'')+(pS.lib?' · '+pS.lib:' × '+tarif.toFixed(2)+'€/km')+(isTalento?' +'+(pS.sup*(type==='ar'?2:1))+'€ '+nomVeh(1)+(type==='ar'?' (×2)':''):'')+((type==='ar'&&t.remiseAR)?' · Remise A/R -'+t.remiseAR+'€':'')+(pS.lib?'':' · min '+t.min+'€ · arrondi '+t.round+'€');
       }
       acC['dv-km']=km;acC['dv-prix']=ps;acC['dv-tarif']=tarif;
     }else{
@@ -6507,7 +6510,7 @@ setTimeout(checkBackupReminder,3000);
       <label class="fl">Véhicule</label>
       <div class="chips" id="dv-veh-chips">
         <div class="chip active" onclick="selectChip(this,'dv-veh','0');calcDevis()">🚗 <span class="veh-nom-0">Seat Leon</span></div>
-        <div class="chip" onclick="selectChip(this,'dv-veh','1');calcDevis()">🚐 <span class="veh-nom-1">Talento</span> +20€</div>
+        <div class="chip" onclick="selectChip(this,'dv-veh','1');calcDevis()">🚐 <span class="veh-nom-1">Talento</span> +15 à 20€</div>
       </div>
       <input type="hidden" id="dv-veh" value="0">
     </div>
