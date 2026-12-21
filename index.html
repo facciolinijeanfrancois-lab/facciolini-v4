@@ -1654,7 +1654,7 @@ function escH(s){
 function escQ(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 function fmtKm(n){return parseFloat(n||0).toFixed(1).replace('.',',')+' km';}
 function roundTo(n,r){return Math.ceil(n/(r||5))*(r||5);}
-function getPrixFixeZone(depTxt,arrTxt,isTalento){
+function getPrixFixeZone(depTxt,arrTxt,isTalento,_inverse){
   if(!depTxt||!arrTxt)return null;
   var d=String(depTxt).toLowerCase(),a=String(arrTxt).toLowerCase();
 
@@ -1687,7 +1687,8 @@ function getPrixFixeZone(depTxt,arrTxt,isTalento){
 
   if(isCarnieres&&isCharleroi)return isTalento?80:60;
   if(isCarnieres&&isZaventem)return isTalento?120:95;
-  return null;
+  /* même prix dans l'autre sens (aéroport → Carnières / Morlanwelz) */
+  return _inverse?null:getPrixFixeZone(arrTxt,depTxt,isTalento,true);
 }
 /* Prix au kilomètre — EXACTEMENT la règle du site (et de la grille /tarifs) :
    distance arrondie au km, chaque trajet arrondi aux 5 € supérieurs avec son minimum,
@@ -1699,6 +1700,92 @@ function prixAuKm(km,isAR,isTalento,kmRet){
   var p=Math.max(t.min,roundTo(k*tarif,t.round))+(isAR?Math.max(t.min,roundTo(kr*tarif,t.round)):0);
   if(isTalento)p=roundTo(p+t.camion*(isAR?2:1),t.round);
   return p;
+}
+/* ===== PRIX : MÊMES RÈGLES QUE LE SITE (calculateur, 21/12/2026) =====
+   À modifier aux deux endroits en même temps : ici et dans index.html du site (_prixSimple, _prixTrajet, _parisFixe).
+   1) 1,50 €/km, minimum 60 €, arrondi aux 5 € supérieurs ; minivan +20 € par trajet
+   2) Paris en berline : 320 € CDG, 370 € Orly et Gare du Nord
+   3) Nivelles <-> Zaventem : 80 € en berline
+   4) Départ ET arrivée à plus de 33 km de Carnières : au moins 0,61 € par km de la boucle complète
+   5) Même prix dans les deux sens : un départ d'aéroport est compté comme le trajet vers l'aéroport */
+var AEROPORTS_PRIX=[[50.46364,4.46617],[50.89837,4.48249],[50.63821,5.44095],[50.5665,3.10195],[49.00689,2.57108],[48.73006,2.36783],[49.45432,2.11167],[51.4519,5.37488],[52.32698,4.74151],[49.63479,6.21625],[50.86778,7.13896],[51.28723,6.76206],[51.20031,2.87393]];
+var MIN_BOUCLE=0.61,RAYON_REGION=33;
+function aeroportProche(p){if(!p||!p.lat||!p.lon)return null;return AEROPORTS_PRIX.find(function(a){return Math.abs(p.lat-a[0])<0.02&&Math.abs(p.lon-a[1])<0.03;})||null;}
+/* « Aéroport de… » : toujours le même point que sur le site, pour avoir les mêmes km */
+function calerAeroport(p,txt){
+  var a=/(a[ée]roport|airport|luchthaven|terminal|\bcrl\b|\bbru\b)/i.test(String(txt||''))?aeroportProche(p):null;
+  return a?{lat:a[0],lon:a[1]}:p;
+}
+function parisFixe(dep,arr,km){
+  function pres(p,lat,lon,dLat,dLon){return !!p&&Math.abs(p.lat-lat)<dLat&&Math.abs(p.lon-lon)<dLon;}
+  function va(lat,lon,dLat,dLon){return pres(dep,lat,lon,dLat,dLon)||pres(arr,lat,lon,dLat,dLon);}
+  if(km>=150&&km<=275&&va(49.00689,2.57108,0.045,0.07))return 320;
+  if(km>=150&&km<=312&&va(48.73006,2.36783,0.045,0.07))return 370;
+  if(km>=150&&km<=290&&va(48.8800,2.3560,0.006,0.009))return 370;
+  return null;
+}
+function nivellesZaventem(dep,arr){
+  function niv(p){return !!p&&Math.abs(p.lat-50.5975)<0.04&&Math.abs(p.lon-4.3250)<0.055;}
+  function zav(p){return !!p&&Math.abs(p.lat-50.89837)<0.02&&Math.abs(p.lon-4.48249)<0.03;}
+  return (niv(dep)&&zav(arr))||(zav(dep)&&niv(arr));
+}
+/* Prix d'un trajet simple : {prix, lib} ; lib explique le prix quand ce n'est pas le simple calcul au km */
+function prixSimple(dep,arr,km,isTalento){
+  km=Math.round(parseFloat(km)||0);
+  var t=db.settings.tarifs,sup=isTalento?t.camion:0;
+  if(!isTalento){var f=parisFixe(dep,arr,km);if(f)return {prix:f,lib:'Forfait Paris '+f+'€'};}
+  var p=Math.max(t.min,roundTo(km*(km>t.rayon?t.long:t.court),t.round)),lib='';
+  var dD=distDepuisBaseKm(dep)||0,dA=distDepuisBaseKm(arr)||0;
+  if(Math.min(dD,dA)>RAYON_REGION){
+    var plancher=Math.round(MIN_BOUCLE*(dD+km+dA)/t.round)*t.round;
+    if(plancher-p>=10){p=plancher;lib='Prix zone éloignée';}
+  }
+  if(nivellesZaventem(dep,arr)&&p<80){p=80;lib='Tarif fixe Nivelles ↔ Zaventem';}
+  return {prix:p+sup,lib:lib};
+}
+/* km vers l'aéroport quand le trajet en part. Gardés en mémoire ; rappel() est appelé quand ils arrivent. */
+var KM_INVERSE={},KM_INVERSE_ATTENTE={};
+function sensInverse(dep,arr){var a=aeroportProche(dep),b=aeroportProche(arr);return !!a&&(!b||b===AEROPORTS_PRIX[0])&&!!(arr&&arr.lat);}
+function cleInverse(dep,arr){return [arr.lon,arr.lat,dep.lon,dep.lat].map(function(x){return (+x).toFixed(5);}).join(',');}
+function chargerKmInverse(dep,arr){
+  var k=cleInverse(dep,arr);if(KM_INVERSE[k])return Promise.resolve();
+  if(!KM_INVERSE_ATTENTE[k])KM_INVERSE_ATTENTE[k]=fetch('https://router.project-osrm.org/route/v1/driving/'+arr.lon+','+arr.lat+';'+dep.lon+','+dep.lat+'?overview=false')
+    .then(function(r){return r.json();}).then(function(d){if(d.routes&&d.routes[0])KM_INVERSE[k]=d.routes[0].distance/1000;}).catch(function(){})
+    .then(function(){setTimeout(function(){delete KM_INVERSE_ATTENTE[k];},KM_INVERSE[k]?0:15000);});
+  return KM_INVERSE_ATTENTE[k];
+}
+function prixTrajet(dep,arr,km,isTalento,avecArrets,rappel){
+  if(!avecArrets&&sensInverse(dep,arr)){
+    var k=cleInverse(dep,arr);
+    if(KM_INVERSE[k])return prixSimple(arr,dep,KM_INVERSE[k],isTalento);
+    if(rappel&&!KM_INVERSE_ATTENTE[k])chargerKmInverse(dep,arr).then(function(){if(KM_INVERSE[k])rappel();});
+  }
+  return prixSimple(dep,arr,km,isTalento);
+}
+/* Distance exacte d'un champ affiché avec une décimale (62,45 affiché 62,5 doit rester 62 km comme sur le site) */
+function kmExact(champ,v){var x=acC['kmEx-'+champ];return x&&parseFloat(x.txt)===parseFloat(v)?x.km:parseFloat(v)||0;}
+function memePoint(a,b){return !!a&&!!b&&Math.abs(a.lat-b.lat)<0.0005&&Math.abs(a.lon-b.lon)<0.0005;}
+/* Prix de la fiche de réservation, avant remise VIP */
+function prixReservation(type,isTalento,dist,prixFixe){
+  var val=function(id){return (g(id)||{}).value||'';};
+  var dT=val('r-depart'),aT=val('r-arrivee'),dep=calerAeroport(acC['r-depart'],dT),arr=calerAeroport(acC['r-arrivee'],aT);
+  var arrets=nbArretsForm()>0,isAR=type==='ar-diff'||type==='ar-jour',km=kmExact('r-distance',dist);
+  var simple=prixTrajet(dep,arr,km,isTalento,arrets,updCalc),lib=simple.lib;
+  var aller=prixFixe!==null?(arrets?prixFixeAvecArrets(prixFixe,km,false,isTalento).pb:prixFixe):simple.prix;
+  if(!isAR)return {prix:aller,lib:lib};
+  var retour=null;
+  if(type==='ar-diff'){
+    var rdT=val('r-depart-retour'),raT=val('r-arrivee-retour'),rd=calerAeroport(acC['r-depart-retour'],rdT),ra=calerAeroport(acC['r-arrivee-retour'],raT);
+    if(rd&&ra&&rd.lat&&ra.lat&&!(memePoint(rd,arr)&&memePoint(ra,dep)&&!arrets)){
+      var f=getPrixFixeZone(rdT,raT,isTalento),kr=val('r-distance-retour');
+      retour=f!==null?f:parseFloat(kr)>0?prixTrajet(rd,ra,kmExact('r-distance-retour',kr),isTalento,false,updCalc).prix:null;
+    }else if(!(rd&&rd.lat&&ra&&ra.lat)&&prixFixe===null){
+      var km1=parseFloat(val('r-distance-retour'));if(km1>0&&Math.abs(km1-km)>10)retour=prixAuKm(km1,false,isTalento);
+    }
+  }else if(prixFixe===null){
+    var km2=parseFloat(val('r-distance-retour-jour'));if(km2>0&&Math.abs(km2-km)>10)retour=prixAuKm(km2,false,isTalento);
+  }
+  return {prix:aller+(retour===null?aller:retour),lib:lib,retourDiff:retour!==null&&retour!==aller?retour:null};
 }
 function prixKmBrut(km,isAR,isTalento,kmRet){return prixAuKm(km,isAR,isTalento,kmRet);}
 /* Tarif fixe (Carnières → aéroport) quand il y a des arrêts en plus : on facture le trajet complet
@@ -2989,6 +3076,7 @@ function openNewRes(){
 }
 function resetResForm(){
   acC={};calcTimers={};
+  ['r-prix','r-acompte'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';}); /* sinon la nouvelle course garde le prix de la précédente */
   /* capture des libelles d'origine (une seule fois) */
   ['r-date-aller','r-heure-aller','r-date-retour','r-heure-retour','r-heure-retour-jour'].forEach(function(id){
     var e=document.getElementById(id+'-disp');
@@ -3321,10 +3409,7 @@ function computeDevisPour(type){
   const dist=parseFloat(g('r-distance')?.value||0);
   if(prixFixe===null&&dist<=0)return null;
   const t=db.settings.tarifs,tarif=dist>t.rayon?t.long:t.court;
-  const distR2=type==='ar-diff'?parseFloat(g('r-distance-retour')?.value||dist):type==='ar-jour'?parseFloat(g('r-distance-retour-jour')?.value||dist):0;
-  let pb;
-  if(prixFixe!==null){pb=nbArretsForm()>0?prixFixeAvecArrets(prixFixe,dist,isAR,isTalento,distR2).pb:(isAR?prixFixe*2:prixFixe);}
-  else{pb=prixAuKm(dist,isAR,isTalento,distR2||dist);}
+  const pb=prixReservation(type,isTalento,dist,prixFixe).prix;
   const nom=g('r-client-nom')?.value.trim()||'';const vipApp=nom&&isVip(nom);
   let ps=roundTo(pb,t.round);if(vipApp)ps=roundTo(ps*(1-db.settings.vip.reduc/100),t.round);
   if(isAR&&t.remiseAR)ps=Math.max(0,ps-t.remiseAR);
@@ -3474,11 +3559,16 @@ function updCalc(){try{if((g('r-confie')||{}).value)majConfieUI();}catch(e){}try
       const _pa=prixFixeAvecArrets(prixFixe2,dist,(type2==='ar-diff'||type2==='ar-jour'),isTalento,distR2),_na=nbArretsForm();
       sv('r-devis-detail',(_pa.km?dist+'km via '+_na+' arrêt'+(_na>1?'s':'')+' × '+tarif.toFixed(2)+'€/km (plus que le tarif fixe de '+prixFixe2+'€)':'Tarif fixe Carnières '+prixFixe2+'€ (l\'arrêt ne change rien : '+dist+'km)')+((type2==='ar-diff'||type2==='ar-jour')?' × 2 (A/R)':'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+' · Arrondi '+t.round+'€');
     }else if(prixFixe2!==null){
-      sv('r-devis-detail','Tarif fixe Carnières'+(prixFixe2>=95?' → Zaventem':' → Charleroi')+' · '+prixFixe2+'€'+((type2==='ar-diff'||type2==='ar-jour')?' × 2 (A/R)':'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':''));
+      const _pf=prixReservation(type2,isTalento,dist,prixFixe2);
+      sv('r-devis-detail','Tarif fixe Carnières'+(prixFixe2>=95?' → Zaventem':' → Charleroi')+' · '+prixFixe2+'€'+((type2==='ar-diff'||type2==='ar-jour')?(_pf.retourDiff?' + retour '+_pf.retourDiff+'€':' × 2 (A/R)'):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':''));
     }else{
-      sv('r-devis-detail',dist+'km × '+tarif.toFixed(2)+'€/km'+(distR2>0?' + '+distR2+'km retour':'')+(isTalento?' +'+(t.camion*((type2==='ar-diff'||type2==='ar-jour')?2:1))+'€'+((type2==='ar-diff'||type2==='ar-jour')?' (Talento ×2)':''):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':'')+' · Arrondi '+t.round+'€');
+      const _pr=prixReservation(type2,isTalento,dist,null);
+      sv('r-devis-detail',dist+'km '+(_pr.lib?'· '+_pr.lib:'× '+tarif.toFixed(2)+'€/km')+(distR2>0?' + '+distR2+'km retour':'')+(isTalento?' +'+(t.camion*((type2==='ar-diff'||type2==='ar-jour')?2:1))+'€'+((type2==='ar-diff'||type2==='ar-jour')?' (Talento ×2)':''):'')+(vipApp?' VIP -'+db.settings.vip.reduc+'%':'')+((type2==='ar-diff'||type2==='ar-jour')&&t.remiseAR?' · Remise A/R -'+t.remiseAR+'€':'')+' · Arrondi '+t.round+'€');
     }
+    /* Prix rempli par l'appli (pas tapé à la main) : il suit le calcul quand une adresse change */
+    const _pe=g('r-prix'),_suit=!acC['prixManual']&&acC['devis']&&ps&&ps!==acC['devis']&&_pe&&parseFloat(_pe.value)===parseFloat(acC['devis']);
     acC['devis']=ps;
+    if(_suit){_pe.value=ps;updCalc();updAcompte();}
   }
 }
 function applyDevis(){if(acC['devis']){const el=g('r-prix');if(el)el.value=acC['devis'];acC['prixManual']=false;updCalc();updAcompte();}}
@@ -5453,7 +5543,7 @@ function acSel(role,display,lat,lon){
 document.addEventListener('click',e=>{if(!e.target.closest('.ac-wrap')&&!e.target.closest('#ac-client-drop')){document.querySelectorAll('.ac-drop').forEach(d=>d.style.display='none');const acd=g('ac-client-drop');if(acd)acd.style.display='none';}});
 async function calcDist(){clearTimeout(calcTimers['dist']);calcTimers['dist']=setTimeout(async function(){await _calcDist();},300);}
 async function _calcDist(){
-  const dep=acC['r-depart'],arr=acC['r-arrivee'];
+  const dep=calerAeroport(acC['r-depart'],g('r-depart')?.value),arr=calerAeroport(acC['r-arrivee'],g('r-arrivee')?.value);
   if(!dep||!arr)return;
   const stop=acC['r-stop-adresse'];
   const hasStop=stop&&stop.lat&&stop.lon&&(g('r-stop-box')?.style.display!=='none');
@@ -5468,7 +5558,7 @@ async function _calcDist(){
     if(ld)ld.style.display='none';
     if(d.routes?.[0]){
       const km=(d.routes[0].distance/1000).toFixed(1),mins=Math.round(d.routes[0].duration/60),h=Math.floor(mins/60),m=mins%60;
-      const de=g('r-distance');if(de)de.value=km;
+      const de=g('r-distance');if(de)de.value=km;acC['kmEx-r-distance']={txt:km,km:d.routes[0].distance/1000};
       sv('dist-km',km+' km'+(nbA>0?' (via '+nbA+' arrêt'+(nbA>1?'s':'')+')':''));
       sv('dist-time','⏱ '+(h>0?h+'h'+(m<10?'0':'')+m:m+' min'));
       if(okEl)okEl.style.display='flex';
@@ -5513,7 +5603,7 @@ function removeStop(){
   // Recalculer sans arrêt
   if(acC['r-depart']&&acC['r-arrivee'])calcDist();
 }
-async function calcDistRetour(){const dep=acC['r-depart-retour'],arr=acC['r-arrivee-retour'];if(!dep||!arr)return;const ld=g('dist-ret-loading'),ok=g('dist-ret-ok');if(ld)ld.style.display='flex';if(ok)ok.style.display='none';try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat+'?overview=false');const d=await r.json();if(ld)ld.style.display='none';if(d.routes?.[0]){const km=(d.routes[0].distance/1000).toFixed(1),mins=Math.round(d.routes[0].duration/60),h=Math.floor(mins/60),m=mins%60;const de=g('r-distance-retour');if(de)de.value=km;sv('dist-ret-km',km+' km');sv('dist-ret-time','⏱ '+(h>0?h+'h'+(m<10?'0':'')+m:m+' min'));if(ok)ok.style.display='flex';updKmRecap();setTimeout(()=>calcKmVideAuto(),200);}}catch(e){
+async function calcDistRetour(){const dep=calerAeroport(acC['r-depart-retour'],g('r-depart-retour')?.value),arr=calerAeroport(acC['r-arrivee-retour'],g('r-arrivee-retour')?.value);if(!dep||!arr)return;const ld=g('dist-ret-loading'),ok=g('dist-ret-ok');if(ld)ld.style.display='flex';if(ok)ok.style.display='none';try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+dep.lon+','+dep.lat+';'+arr.lon+','+arr.lat+'?overview=false');const d=await r.json();if(ld)ld.style.display='none';if(d.routes?.[0]){const km=(d.routes[0].distance/1000).toFixed(1),mins=Math.round(d.routes[0].duration/60),h=Math.floor(mins/60),m=mins%60;const de=g('r-distance-retour');if(de)de.value=km;sv('dist-ret-km',km+' km');sv('dist-ret-time','⏱ '+(h>0?h+'h'+(m<10?'0':'')+m:m+' min'));if(ok)ok.style.display='flex';updKmRecap();setTimeout(()=>calcKmVideAuto(),200);}}catch(e){
     const ld=g('dist-ret-loading');if(ld)ld.style.display='none';
     const ok=g('dist-ret-ok');if(ok){ok.style.display='flex';ok.style.borderColor='var(--orange2)';}
     const km=g('dist-ret-km');if(km){km.textContent='Calcul manuel';km.style.color='var(--orange2)';}
@@ -6024,7 +6114,7 @@ function openDevisRapide(){
 }
 async function calcDevis(){acC['dv-mins']=null;dvMajRetour();try{await calcDevisPrix();}finally{dvDispo();}}
 async function calcDevisPrix(){
-  const dep=acC['dv-depart'],arr=acC['dv-arrivee'];
+  const dep=calerAeroport(acC['dv-depart'],g('dv-depart')?.value),arr=calerAeroport(acC['dv-arrivee'],g('dv-arrivee')?.value);
   if(!dep||!arr)return;
   const dbox=g('dv-dist-box');if(dbox)dbox.style.display='flex';
   const dkm=g('dv-dist-km');if(dkm)dkm.textContent='...';
@@ -6048,7 +6138,8 @@ async function calcDevisPrix(){
     const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(function(p){return p.lon+','+p.lat;}).join(';')+'?overview=false');
     const d=await r.json();
     if(d.routes?.[0]){
-      const km=parseFloat((d.routes[0].distance/1000).toFixed(1));
+      const kmEx=d.routes[0].distance/1000,km=parseFloat(kmEx.toFixed(1));acC['dv-km-ex']=kmEx;
+      if(nbArr===0&&sensInverse(dep,arr)){await chargerKmInverse(dep,arr);if(dep.lat!==(calerAeroport(acC['dv-depart'],g('dv-depart')?.value)||{}).lat||arr.lat!==(calerAeroport(acC['dv-arrivee'],g('dv-arrivee')?.value)||{}).lat)return;}
       if(nbArr>0&&dvLegs&&Array.isArray(d.routes[0].legs)){
         const noms=['Départ'].concat(arretsOk.map(function(x,i){return 'Arrêt '+(i+1);}),['Arrivée']);
         dvLegs.innerHTML=d.routes[0].legs.map(function(l,i){return escH(noms[i])+' → '+escH(noms[i+1])+' : '+(l.distance/1000).toFixed(1).replace('.',',')+' km';}).join('<br>');
@@ -6066,7 +6157,7 @@ async function calcDevisPrix(){
       const pr=g('dv-price');
       const dd=g('dv-detail');
       if(service==='prive'){
-        const p=prixTrajetPrive(km,dep,type==='ar',isTalento);
+        const p=prixTrajetPrive(kmEx,dep,type==='ar',isTalento);
         if(p.horsZone){
           if(pr)pr.textContent='—';
           if(dd)dd.textContent='⚠️ Départ à '+p.dBase+' km de Carnières — hors zone trajet privé (max '+PRIVE.rayonMax+' km). Utilisez le tarif aéroport ou fixez un prix manuel.';
@@ -6080,7 +6171,7 @@ async function calcDevisPrix(){
         }
         acC['dv-km']=km;
       } else if(prixFixe!==null&&nbArr>0){
-        const pa=prixFixeAvecArrets(prixFixe,km,type==='ar',isTalento);
+        const pa=prixFixeAvecArrets(prixFixe,kmEx,type==='ar',isTalento);
         ps=roundTo(pa.pb,t.round);
         if(pr)pr.textContent=ps+' €';
         if(dd)dd.textContent=pa.km?(km+'km via '+nbArr+' arrêt'+(nbArr>1?'s':'')+(type==='ar'?' × 2 (A/R)':'')+' × '+tarif.toFixed(2)+'€/km'+(isTalento?' +'+(t.camion*(type==='ar'?2:1))+'€ '+nomVeh(1):'')+' · plus que le tarif fixe de '+prixFixe+'€ · arrondi '+t.round+'€'):('Tarif fixe Carnières '+prixFixe+'€'+(type==='ar'?' × 2 (A/R)':'')+' · l\'arrêt ne change rien ('+km+'km)');
@@ -6090,10 +6181,11 @@ async function calcDevisPrix(){
         if(pr)pr.textContent=ps+' €';
         if(dd)dd.textContent='Tarif fixe Carnières'+(prixFixe>=95?' → Zaventem':' → Charleroi')+' · '+prixFixe+'€'+(type==='ar'?' × 2 (A/R)':'')+((type==='ar'&&t.remiseAR)?' · Remise A/R -'+t.remiseAR+'€':'');
       }else{
-        ps=prixAuKm(km,type==='ar',isTalento);
+        const pS=prixTrajet(dep,arr,kmEx,isTalento,nbArr>0);
+        ps=type==='ar'?pS.prix*2:pS.prix;
         if(type==='ar'&&t.remiseAR)ps=Math.max(0,ps-t.remiseAR);
         if(pr)pr.textContent=ps+' €';
-        if(dd)dd.textContent=km+'km'+(type==='ar'?' × 2 (A/R)':'')+' × '+tarif.toFixed(2)+'€/km'+(isTalento?' +'+(t.camion*(type==='ar'?2:1))+'€ '+nomVeh(1)+(type==='ar'?' (×2)':''):'')+((type==='ar'&&t.remiseAR)?' · Remise A/R -'+t.remiseAR+'€':'')+' · min '+t.min+'€ · arrondi '+t.round+'€';
+        if(dd)dd.textContent=km+'km'+(type==='ar'?' × 2 (A/R)':'')+(pS.lib?' · '+pS.lib:' × '+tarif.toFixed(2)+'€/km')+(isTalento?' +'+(t.camion*(type==='ar'?2:1))+'€ '+nomVeh(1)+(type==='ar'?' (×2)':''):'')+((type==='ar'&&t.remiseAR)?' · Remise A/R -'+t.remiseAR+'€':'')+(pS.lib?'':' · min '+t.min+'€ · arrondi '+t.round+'€');
       }
       acC['dv-km']=km;acC['dv-prix']=ps;acC['dv-tarif']=tarif;
     }else{
@@ -6134,7 +6226,7 @@ async function calcDevisPrix(){
 }
 function devisToRes(){
   /* openNewRes() vide le cache (acC) : on garde d'abord ce que le devis a calculé */
-  const _dv={dep:acC['dv-depart'],arr:acC['dv-arrivee'],km:acC['dv-km'],prix:acC['dv-prix'],stops:dvArrets().filter(function(x){return x.lat&&x.lon;}).map(function(x){return Object.assign({},x);})};
+  const _dv={dep:acC['dv-depart'],arr:acC['dv-arrivee'],km:acC['dv-km'],kmEx:acC['dv-km-ex'],prix:acC['dv-prix'],stops:dvArrets().filter(function(x){return x.lat&&x.lon;}).map(function(x){return Object.assign({},x);})};
   closeModal('m-devis-rapide');
   openNewRes();
   setTimeout(()=>{
@@ -6152,7 +6244,7 @@ function devisToRes(){
       acC['r-stop-adresse']={lat:_arr[0].lat,lon:_arr[0].lon};
       acC['r-arrets-sup']=_arr.slice(1).map(function(x){return {adresse:x.adresse,lat:x.lat,lon:x.lon};});renderArretsSup();
     }
-    if(_dv.km){const el=g('r-distance');if(el)el.value=_dv.km;}
+    if(_dv.km){const el=g('r-distance');if(el)el.value=_dv.km;if(_dv.kmEx)acC['kmEx-r-distance']={txt:_dv.km,km:_dv.kmEx};}
     if(_dv.prix){const el=g('r-prix');if(el)el.value=_dv.prix;}
     const dvType=g('dv-type')?.value||'aller';
     const _pose=function(id,v){const el=g(id);if(el&&v){el.value=v;updDtDisplay(id,v);}};
