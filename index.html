@@ -3,6 +3,7 @@
 <head>
 <meta name="fm-build" content="202612211130">
 <meta charset="UTF-8">
+<meta name="format-detection" content="address=no">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Facciolini Mobility</title>
 <link rel="manifest" href="manifest.json">
@@ -3905,15 +3906,9 @@ function showDetailRes(id){
     if(r.type==='ar-diff'&&r.arriveeRetour)h+='<div class="dr"><span class="dr-label">Retour</span><span class="dr-val">'+(r.departRetour||r.arrivee||'—').substring(0,22)+' → '+escH(r.arriveeRetour).substring(0,22)+'</span></div>';
     if(r.vol){
       h+='<div class="dr"><span class="dr-label">Vol aller</span><span class="dr-val" style="color:var(--blue2)">✈ '+escH(r.vol)+'</span></div>';
-      h+='<div id="flight-info-'+r.id+'" style="margin:6px 0 10px">';
-      h+='<button class="btn btn-outline btn-sm btn-full" onclick="checkFlight(\''+escH(escQ(r.vol))+'\',\''+r.id+'\',\'aller\')" style="font-size:0.78rem;border-color:var(--blue2);color:var(--blue2)">✈️ Vérifier statut du vol</button>';
-      h+='</div>';
     }
     if(r.volRetour){
       h+='<div class="dr"><span class="dr-label">Vol retour</span><span class="dr-val" style="color:var(--blue2)">✈ '+escH(r.volRetour)+'</span></div>';
-      h+='<div id="flight-ret-info-'+r.id+'" style="margin:6px 0 10px">';
-      h+='<button class="btn btn-outline btn-sm btn-full" onclick="checkFlight(\''+escH(escQ(r.volRetour))+'\',\''+r.id+'\',\'retour\')" style="font-size:0.78rem;border-color:var(--blue2);color:var(--blue2)">✈️ Vérifier statut du vol retour</button>';
-      h+='</div>';
     }
     h+='<div class="divider"></div>';
     h+='<div class="dr"><span class="dr-label">Km facturés</span><span class="dr-val c-blue">'+fmtKm(kmC)+'</span></div>';
@@ -3942,17 +3937,12 @@ function showDetailRes(id){
     h+='<div class="dr" style="border-bottom:none"><span class="dr-label">Bénéfice réel</span><span class="dr-val '+(benefR>=0?'c-green':'c-red')+'">'+fmt(benefR)+'</span></div>';
     if(r.notes)h+='<div class="divider"></div><div style="font-size:0.75rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Note client</div><div style="font-size:0.82rem;color:var(--text2);line-height:1.5">'+escH(r.notes)+'</div>';
     if(r.notesInternes)h+='<div style="background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.2);border-radius:var(--radius-xs);padding:10px;margin-top:8px"><div style="font-size:0.68rem;color:var(--purple2);font-weight:700;margin-bottom:3px">🔒 NOTE INTERNE</div><div style="font-size:0.82rem;color:var(--text2)">'+escH(r.notesInternes)+'</div></div>';
-    if(r.depart){var depEnc=encodeURIComponent(r.depart);h+='<div style="display:flex;gap:8px;margin-top:14px">';
-    h+='<a href="waze://?q='+depEnc+'" class="btn btn-outline btn-sm" style="flex:1;text-align:center">🗺️ Waze</a>';
-    h+='<a href="https://www.google.com/maps/dir/?api=1&destination='+depEnc+'" target="_blank" class="btn btn-outline btn-sm" style="flex:1;text-align:center">📍 Maps</a>';
-    h+='</div>';}
-    {var _tel=(r.clientTel||'').replace(/[^\d+]/g,''),_wa=_tel.replace(/^\+/,'').replace(/^0/,'32'),_dest=encodeURIComponent((r.statut==='termine'?r.arrivee:r.depart)||'');
-     var rap='<div class="rap-grid">';
+    {var _tel=(r.clientTel||'').replace(/[^\d+]/g,''),_wa=_tel.replace(/^\+/,'').replace(/^0/,'32');
+     var rap='<div class="rap-grid" style="grid-template-columns:repeat(3,1fr)">';
      rap+=_tel?'<a class="rap-btn" href="tel:'+escH(_tel)+'"><svg viewBox="0 0 24 24" stroke="#1a1a1a"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg>Appeler</a>':'<span class="rap-btn" style="opacity:.4">Pas de n°</span>';
      rap+=_tel?'<a class="rap-btn" href="https://wa.me/'+escH(_wa)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" stroke="#15803d"><path d="M21 12a9 9 0 01-13.5 7.8L3 21l1.3-4.4A9 9 0 1121 12z"/></svg>WhatsApp</a>':'<span class="rap-btn" style="opacity:.4">—</span>';
-     rap+=r.depart?'<a class="rap-btn" href="waze://?q='+_dest+'"><svg viewBox="0 0 24 24" stroke="#1d4ed8"><path d="M3 11l18-8-8 18-2-8z"/></svg>Waze</a>':'<span class="rap-btn" style="opacity:.4">—</span>';
      rap+=(parseFloat(r.prix)>0&&r.statut!=='annule')?'<button class="rap-btn" data-id="'+r.id+'" onclick="openQrPaiement(this.dataset.id)"><svg viewBox="0 0 24 24" stroke="#8a6d1f"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4"/></svg>QR</button>':'<span class="rap-btn" style="opacity:.4">—</span>';
-     rap+='</div>';
+     rap+='</div>'+wazeBloc(r);
      if(r.statut!=='annule'&&r.statut!=='termine'&&!(typeof estVehiculeSecondaire==='function'&&estVehiculeSecondaire(r))){
        var _ce=r.confEnvoyee?new Date(r.confEnvoyee):null;
        rap+='<button class="btn btn-outline btn-full" data-id="'+r.id+'" onclick="envoyerConfirmation(this.dataset.id)" style="margin:0 0 4px;border-color:#25D366;color:#15803d;font-weight:700">'+(_ce?'Renvoyer la confirmation':'Envoyer la confirmation au client')+'</button>'
@@ -4004,7 +3994,7 @@ function showDetailRes(id){
   } else if(langA==='nl'){
     msgAvis='Hallo '+prenom+' \uD83D\uDE0A\n\nHartelijk dank dat u voor Facciolini Mobility heeft gekozen'+(dest?' voor uw rit naar '+dest:'')+'. Het was een plezier u te rijden!\n\nAls u tevreden was over de service, zou een korte Google-recensie voor ons enorm veel betekenen:\n\uD83D\uDC49 '+lienGoogle+'\n\nHet duurt slechts 30 seconden en maakt een groot verschil \uD83D\uDE4F\n\nTot ziens!\nJean-Fran\u00E7ois \u2014 Facciolini Mobility \uD83D\uDE97\u2728';
   } else {
-    msgAvis='Bonjour '+prenom+' \uD83D\uDE0A\n\nMerci de tout c\u0153ur pour votre confiance'+(dest?' pour votre trajet vers '+dest:'')+'. C\'\u00E9tait un vrai plaisir de vous conduire !\n\nSi vous avez \u00E9t\u00E9 satisfait(e) de la prestation, un petit avis Google nous aiderait vraiment beaucoup :\n\uD83D\uDC49 '+lienGoogle+'\n\nCela ne prend que 30 secondes et fait une grande diff\u00E9rence pour nous \uD83D\uDE4F\n\n\u00C0 tr\u00E8s bient\u00F4t !\nJean-Fran\u00E7ois \u2014 Facciolini Mobility \uD83D\uDE97\u2728';
+    msgAvis='Bonjour '+prenom+' \uD83D\uDE0A\n\nMerci d\'avoir choisi Facciolini Mobility'+(dest?' pour votre trajet vers '+dest:'')+'. J\'esp\u00E8re que tout s\'est bien pass\u00E9.\n\nSi vous avez \u00E9t\u00E9 satisfait(e) de la prestation, un petit avis Google nous aiderait vraiment beaucoup :\n\uD83D\uDC49 '+lienGoogle+'\n\nCela ne prend que 30 secondes et fait une grande diff\u00E9rence pour nous \uD83D\uDE4F\n\n\u00C0 tr\u00E8s bient\u00F4t !\nJean-Fran\u00E7ois \u2014 Facciolini Mobility \uD83D\uDE97\u2728';
   }
   var telRaw=r.clientTel||r.telephone||'';
   var avisKey='avis_sent_'+id;
@@ -5672,6 +5662,28 @@ function calRappel(L,quoi){
   var txt=L.slice(0,10).join('\n')+(L.length>10?'\n… et '+(L.length-10)+' autre(s)':'');
   setTimeout(function(){alert('📅 PENSE À TON CALENDRIER\n\n'+quoi+'\n\n'+txt);},400);
 }
+/* Boutons Waze d'une course : prise en charge, arrêts et destination, pour l'aller puis le retour */
+function wazeBloc(r){
+  var b=function(nom,adr){return adr?'<a href="waze://?q='+encodeURIComponent(adr)+'" class="btn btn-outline btn-sm" style="flex:1 1 40%;text-align:center;text-decoration:none;border-color:var(--blue2);color:var(--blue2);font-weight:700">'+nom+'</a>':'';};
+  var ligne=function(titre,x){return x?'<div style="font-size:0.72rem;color:var(--text3);font-weight:600;margin:0 0 4px">'+titre+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+x+'</div>':'';};
+  var stops=[r.stopAdresse].concat((r.arretsSup||[]).map(function(a){return a&&a.adresse;})).filter(Boolean);
+  var ar=r.type==='ar-diff'||r.type==='ar-jour',diff=r.type==='ar-diff';
+  var h=ligne(ar?'🧭 Waze · aller':'🧭 Waze',b('📍 Aller chercher',r.depart)+stops.map(function(s,i){return b('Arrêt'+(stops.length>1?' '+(i+1):''),s);}).join('')+b('🏁 Destination',r.arrivee));
+  if(ar)h+=ligne('🧭 Waze · retour',b('📍 Aller chercher',(diff&&r.departRetour)||r.arrivee)+b('🏁 Destination',(diff&&r.arriveeRetour)||r.depart));
+  return h;
+}
+/* Liens Waze pour les notes du calendrier (https : cliquables depuis le calendrier de l'iPhone) */
+function wazeNotes(depart,stops,arrivee){
+  var u=function(nom,a){return a?nom+' : https://waze.com/ul?q='+encodeURIComponent(a).replace(/'/g,'%27'):'';};
+  return [u('🧭 Waze, aller chercher',depart)].concat(stops.map(function(s,i){return u('🧭 Waze, arrêt'+(stops.length>1?' '+(i+1):''),s);}),[u('🧭 Waze, destination',arrivee)]).filter(Boolean).join('\n');
+}
+/* Bagages en clair pour le calendrier ('' si rien n'est noté) */
+function bagagesTexte(r){
+  var gv=parseInt(r.grandesValises)||0,pv=parseInt(r.petitesValises)||0,x=[];
+  if(gv)x.push(gv+' grande'+(gv>1?'s':'')+' valise'+(gv>1?'s':''));
+  if(pv)x.push(pv+' petite'+(pv>1?'s':'')+' valise'+(pv>1?'s':''));
+  return x.length?x.join(' + '):(parseInt(r.bagages)?String(parseInt(r.bagages)):'');
+}
 /* Trajets d'une course prêts pour un agenda (fichier .ics et calendrier automatique) */
 function trajetsAgenda(r){
   const TR=[];
@@ -5714,11 +5726,13 @@ function trajetsAgenda(r){
     texteArretsSup(r).map(function(a){return '📍 Arrêt: '+txt(a);}).join('\n'),
     depoLabelAller,
     r.passagers?'👥 Passagers: '+r.passagers:'',
+    bagagesTexte(r)?'🧳 Bagages: '+bagagesTexte(r):'',
     siegesTexte(r,'fr')?'👶 Sièges enfants : '+siegesTexte(r,'fr'):'',
     r.vol?'🛩️ Vol: '+txt(r.vol):'',
     isAR?('💰 Prix aller: '+fmt(prixTrajet)+' (A/R total '+fmt(r.prix)+') — '+payLabel):('💰 Prix: '+fmt(r.prix)+' — '+payLabel),
     parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+fmt(parseFloat(r.prix||0)-parseFloat(r.acompte||0))):'',
     r.notes?'📋 '+txt(r.notes):'',
+    wazeNotes(r.depart,[r.stopAdresse].concat((r.arretsSup||[]).map(function(a){return a&&a.adresse;})).filter(Boolean),r.arrivee),
   ].filter(Boolean);
   // Titre : 🛫 HH:MM - Zaventem - NomClient  OU  🛬 HH:MM - Zaventem - NomClient
   const summaryAller=(confieSens(r,'aller')?'🤝 '+r.confieA+' · ':'')+emojiAller+' '+(r.heure||'')+' - '+aeroAller+' - '+txt(r.clientNom)+siegesTitre(r);
@@ -5745,12 +5759,14 @@ function trajetsAgenda(r){
       '🛬 Prise en charge: '+shortAero(depRet),
       arrRet?'🏠 Dépose: '+arrRet:'',
       r.passagers?'👥 Passagers: '+r.passagers:'',
+      bagagesTexte(r)?'🧳 Bagages: '+bagagesTexte(r):'',
       siegesTexte(r,'fr')?'👶 Sièges enfants : '+siegesTexte(r,'fr'):'',
       r.vol?'🛩️ Vol aller: '+txt(r.vol):'',
       r.volRetour?'🛩️ Vol retour: '+txt(r.volRetour):'',
       '💰 Prix retour: '+fmt(prixTrajet)+' (A/R total '+fmt(r.prix)+') — '+payLabel,
       parseFloat(r.acompte||0)>0?('💳 Acompte: '+fmt(r.acompte)+' — Solde: '+solde):'',
       r.notes?'📋 '+txt(r.notes):'',
+      wazeNotes(depRet,[],arrRet),
     ].filter(Boolean);
     // Titre RETOUR : 🛬 HH:MM - Zaventem - NomClient
     const summaryRetour=(confieSens(r,'retour')?'🤝 '+r.confieA+' · ':'')+'🛬 '+r.heureRetour+' - '+shortAero(depRet)+' - '+txt(r.clientNom)+siegesTitre(r);
@@ -6714,25 +6730,6 @@ function showUpdateBanner(newSW){
   window._pendingSW = newSW;
 }
 
-function checkFlight(vol, resId, sens){
-  const containerId = sens==='retour' ? 'flight-ret-info-'+resId : 'flight-info-'+resId;
-  const container = document.getElementById(containerId);
-  if(!container) return;
-  
-  const volClean = vol.toUpperCase().replace(/\s/g,'');
-  
-  container.innerHTML = 
-    '<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px;margin-top:4px">'+
-    '<div style="font-size:0.72rem;color:var(--text3);margin-bottom:10px">Ouvrir le suivi en temps réel :</div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-    '<a href="https://www.flightradar24.com/'+volClean+'" target="_blank" class="btn btn-sm" style="flex:1;text-align:center;background:rgba(240,130,0,0.15);border:1px solid rgba(240,130,0,0.4);color:#f08200;font-weight:700;font-size:0.78rem">📡 FlightRadar24</a>'+
-    '<a href="https://www.flightaware.com/live/flight/'+volClean+'" target="_blank" class="btn btn-sm" style="flex:1;text-align:center;background:rgba(45,125,210,0.12);border:1px solid var(--blue2);color:var(--blue2);font-weight:700;font-size:0.78rem">🔍 FlightAware</a>'+
-    '</div>'+
-    '<div style="display:flex;gap:8px;margin-top:8px">'+
-    '<a href="https://www.airnavradar.com/flight/'+volClean+'" target="_blank" class="btn btn-sm" style="flex:1;text-align:center;background:var(--bg4);border:1px solid var(--border);color:var(--text2);font-size:0.75rem">🛩️ AirNav</a>'+
-    '<a href="https://www.brussels-airport.be/fr/passagers/arrivees" target="_blank" class="btn btn-sm" style="flex:1;text-align:center;background:var(--bg4);border:1px solid var(--border);color:var(--text2);font-size:0.75rem">🏛️ BRU Live</a>'+
-    '</div></div>';
-}
 function applyUpdate(){
   if(window._pendingSW){
     window._pendingSW.postMessage('skipWaiting');
