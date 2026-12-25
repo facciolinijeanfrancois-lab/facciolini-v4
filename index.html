@@ -995,7 +995,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   <div class="res-section">
     <div class="res-section-title">🚗 Véhicule & passagers</div>
     <div class="fr">
-      <div class="fg"><label class="fl">Véhicule</label><select class="fs" id="r-vehicule" onchange="checkCapaciteApp()"><option value="0">🚗 Seat Leon</option><option value="1">🚐 Talento (+15 à 20€)</option></select></div>
+      <div class="fg"><label class="fl">Véhicule</label><select class="fs" id="r-vehicule" onchange="changerVehicule()"><option value="0">🚗 Seat Leon</option><option value="1">🚐 Talento (+15 à 20€)</option></select></div>
       <div class="fg"><label class="fl">Passagers</label><input type="number" class="fi" id="r-passagers" value="1" min="1" max="30" oninput="checkCapaciteApp()"></div>
       <div id="r-capacite-hint" style="display:none;font-size:0.78rem;margin:-6px 0 12px;padding:8px 10px;border-radius:8px"></div>
     </div>
@@ -3497,6 +3497,16 @@ function evaluerCapaciteSeat(pax,grandes,petites,bebes){
   return {ok:true,note:msg};
 }
 
+/* Changement de véhicule à la main : le prix suggéré et les coûts suivent.
+   Le prix de la course suit aussi s'il vient du calcul ; un prix convenu (tapé à la main,
+   ou d'une course déjà enregistrée) n'est jamais modifié. */
+function changerVehicule(){
+  const pe=g('r-prix'),nouvelle=!g('res-edit-id')?.value;
+  if(nouvelle&&pe&&acC['devis']&&parseFloat(pe.value)===parseFloat(acC['devis']))acC['prixManual']=false;
+  checkCapaciteApp();
+  updCalc();
+  try{if(typeof genResSummary==='function'&&g('res-summary'))genResSummary();}catch(e){}
+}
 function checkCapaciteApp(){
   const passagers=parseInt(g('r-passagers')?.value||1)||1;
   const grandes=parseInt(g('r-grandes-valises')?.value||0)||0;
