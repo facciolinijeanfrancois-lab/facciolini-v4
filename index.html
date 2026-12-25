@@ -540,6 +540,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
   </div>
   <div class="card card-sm" style="padding:10px 12px">
     <div class="acc-k" style="margin-bottom:8px">Messages à envoyer</div>
+    <button class="btn btn-gold btn-full" style="margin-bottom:8px" onclick="openMsgsJour()">&#x1f4e8; À envoyer aujourd’hui <span id="chip-jour-count"></span></button>
     <div class="msg-grid">
       <button class="msg-btn" id="res-msg-veille" style="background:#e3f5e8;color:#15803d" onclick="setResTab('veille')">Veille <span id="chip-veille-count"></span></button>
       <button class="msg-btn" style="background:#e6eefc;color:#1d4ed8" onclick="openRelanceJ7()">J-7 <span id="chip-relance-count"></span></button>
@@ -625,7 +626,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 </div>
 <div class="page" id="page-clients">
   <div class="sec" style="padding-top:8px"><span class="sec-title">Clients</span><div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="openContacts()">&#128242; Contacts</button><button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="openCampagne()">&#128227; Campagne</button><button class="btn btn-gold btn-sm" onclick="openClientModal(null)">+ Nouveau</button></div></div>
-  <div style="margin-bottom:8px"><div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap"><div class="chip active chip-csort" onclick="setClientSort('alpha',this)">A&#x2192;Z</div><div class="chip chip-csort" onclick="setClientSort('courses',this)">+ Courses</div><div class="chip chip-csort" onclick="setClientSort('ca',this)">+ CA</div><div class="chip chip-csort" onclick="setClientSort('recent',this)">R&#xe9;cents</div></div><input type="text" class="fi" id="client-search" placeholder="&#x1f50d; Rechercher..." oninput="renderClients()" style="padding:11px 14px"></div>
+  <div style="margin-bottom:8px"><div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap"><div class="chip active chip-csort" onclick="setClientSort('alpha',this)">A&#x2192;Z</div><div class="chip chip-csort" onclick="setClientSort('courses',this)">+ Courses</div><div class="chip chip-csort" onclick="setClientSort('ca',this)">+ CA</div><div class="chip chip-csort" onclick="setClientSort('recent',this)">R&#xe9;cents</div></div><div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap"><div class="chip active chip-cpart" onclick="setClientPart('tous',this)">Tous</div><div class="chip chip-cpart" onclick="setClientPart('moi',this)">Mes clients</div><div class="chip chip-cpart" onclick="setClientPart('part',this)">🤝 Clients partenaires</div></div><input type="text" class="fi" id="client-search" placeholder="&#x1f50d; Rechercher..." oninput="renderClients()" style="padding:11px 14px"></div>
   <div id="clients-list"></div>
 </div>
 <div class="page" id="page-plus">
@@ -1159,6 +1160,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 <input type="hidden" id="c-edit-id">
 <div class="fg"><label class="fl">Nom complet</label><input type="text" class="fi" id="c-nom" placeholder="Ex: Marie Dupont"></div>
 <div class="fg"><label class="fl">T&#xe9;l&#xe9;phone</label><input type="tel" class="fi" id="c-tel" placeholder="+32 471 23 45 67"></div>
+<div class="fg"><label class="fl">Client de</label><select class="fs" id="c-partenaire"></select></div>
 <div class="fg"><label class="fl">Email</label><input type="email" class="fi" id="c-email" placeholder="marie@email.com"></div>
 <div class="fg"><label class="fl">Adresse domicile</label><div class="ac-wrap"><input type="text" class="fi" id="c-adresse" placeholder="Tapez une adresse..." autocomplete="off" oninput="acSearch(this,'ac-c-adr','c-adresse')"><input type="hidden" id="c-lat"><input type="hidden" id="c-lon"><div class="ac-drop" id="ac-c-adr"></div></div></div>
 <div class="fg"><label class="fl">Langue</label>
@@ -1400,7 +1402,7 @@ function erOuvrir(id,sens){
   p.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
   p.innerHTML='<div style="background:var(--card);border-radius:20px 20px 0 0;padding:22px 20px 32px;width:100%;max-width:480px">'
     +'<div style="text-align:center;font-weight:700;font-size:1rem">'+erTitre(r,sens)+'</div>'
-    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 14px">'+escH(nomClient(r.clientNom))+' · '+escH(r.clientTel)+'</div>'
+    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 14px">'+escH(nomClient(r.clientNom))+' · '+escH(r.clientTel)+(badgePartCourse(r)?'<br>'+badgePartCourse(r):'')+'</div>'
     +'<div id="er-quand" style="'+(erEstAero(erLieu(r,sens))?'display:none':'')+'"><div style="font-size:0.78rem;color:var(--text2);font-weight:600;margin-bottom:6px">J\'arrive dans…</div>'
     +'<div class="chips" id="er-min" style="margin-bottom:12px">'+[5,10,15,20,30].map(function(m){return '<div class="chip'+(m===10?' active':'')+'" data-m="'+m+'">'+m+' min</div>';}).join('')+'</div></div>'
     +'<textarea id="er-txt" class="fi" rows="'+(erEstAero(erLieu(r,sens))?10:5)+'" style="width:100%;font-size:16px;line-height:1.45;margin-bottom:14px"></textarea>'
@@ -2151,6 +2153,22 @@ function getCommissionsMois(m,y){
 }
 // === FIN CALCULS PROPORTIONNELS ===
 function normNom(s){return String(s||'').trim().toLowerCase();}
+/* ===== CLIENTS DE PARTENAIRES =====
+   Choix fait dans la fiche client, sinon déduit : toutes ses courses viennent d'un partenaire = client du partenaire. */
+function partenaireDeduit(nom){
+  var n=normNom(nom),T=db.reservations.filter(function(r){return normNom(r.clientNom)===n;}),L=T.filter(function(r){return r.statut!=='annule';});
+  if(!L.length)L=T;
+  if(!L.length||L.some(function(r){return !r.source||r.source==='direct';}))return '';
+  return L.slice().sort(function(a,b){return String(b.dateAller||'').localeCompare(String(a.dateAller||''));})[0].source;
+}
+function partenaireClient(nom){
+  var n=normNom(nom),c=(db.clients||[]).find(function(x){return x.partenaire&&normNom(x.nom)===n;});
+  return c?(c.partenaire==='direct'?'':c.partenaire):partenaireDeduit(nom);
+}
+function pastillePart(t){return '<span style="display:inline-block;align-self:flex-start;background:#fdf0dc;color:#92400e;border-radius:20px;padding:2px 9px;font-size:0.72rem;font-weight:700">🤝 '+escH(t)+'</span>';}
+function badgePartClient(nom){var p=partenaireClient(nom);return p?pastillePart('Client de '+p):'';}
+/* Pour une course : client du partenaire, ou mon client pour une course venue du partenaire */
+function badgePartCourse(r){var p=partenaireClient(r.clientNom);if(p)return pastillePart('Client de '+p);return r.source&&r.source!=='direct'?pastillePart('Course de '+r.source):'';}
 function isVip(nom){const n=normNom(nom);return db.reservations.filter(r=>normNom(r.clientNom)===n&&r.statut!=='annule').length>=db.settings.vip.seuil;}
 function cntRes(nom){const n=normNom(nom);return db.reservations.filter(r=>normNom(r.clientNom)===n&&r.statut!=='annule').length;}
 function calcPartnerSoldes(){const s={};db.partners.forEach(p=>{s[p.nom]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};});db.reservations.filter(r=>r.statut!=='annule'&&estConfiee(r)).forEach(r=>{if(!s[r.confieA])s[r.confieA]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};s[r.confieA].confNet+=confDu(r);s[r.confieA].courses.push(r);});db.reservations.filter(r=>r.statut!=='annule').forEach(r=>{if(!r.source||r.source==='direct')return;if(!s[r.source])s[r.source]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};if(r.partnerType==='commission'&&!r.commissionPayee)s[r.source].commissionsDues+=parseFloat(r.commission||0);else if(r.partnerType==='prepaye'&&!r.facturePaye)s[r.source].aFacturer+=parseFloat(r.prix||0);s[r.source].courses.push(r);});(db.partnerAjust||[]).forEach(a=>{if(a.regle)return;if(!s[a.partenaire])s[a.partenaire]={commissionsDues:0,aFacturer:0,confNet:0,courses:[]};s[a.partenaire].ajNet=(s[a.partenaire].ajNet||0)+(parseFloat(a.montant)||0);});return s;}
@@ -2301,7 +2319,7 @@ const _auj=dateLocale();db.entretien.filter(e=>e.date&&(new Date(e.date)-today2)
   else if(sEl)sEl.innerHTML='';
 }
 function renderRes(){
-  try{if(typeof majBadgeRelance==='function')majBadgeRelance();}catch(e){}try{majBadgeVeille();}catch(e){}
+  try{if(typeof majBadgeRelance==='function')majBadgeRelance();}catch(e){}try{majBadgeVeille();}catch(e){}try{majBadgeJour();renderAccueil();}catch(e){}
   try{var _na=g('res-n-avenir');if(_na){var _t=new Date();_t.setHours(0,0,0,0);var _c=db.reservations.filter(function(r){if(r.statut==='annule')return false;var d=new Date(r.dateAller);d.setHours(0,0,0,0);if(d>=_t)return true;if(r.type==='ar-diff'&&r.dateRetour){var d2=new Date(r.dateRetour);d2.setHours(0,0,0,0);return d2>=_t;}return false;}).length;_na.textContent=_c?'· '+_c:'';}}catch(e){}
   try{if(typeof majBadgeAvis==='function')majBadgeAvis();}catch(e){}
   var sv2=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
@@ -2395,9 +2413,10 @@ function renderClients(){
   else if(clientSort==='courses')clients.sort(function(a,b){return cntRes(b.nom)-cntRes(a.nom);});
   else if(clientSort==='ca')clients.sort(function(a,b){var ga=db.reservations.filter(r=>r.clientNom===a.nom&&r.statut!=='annule').reduce((s,r)=>{var c=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return s+Math.max(0,prixMoi(r)-c);},0);var gb=db.reservations.filter(r=>r.clientNom===b.nom&&r.statut!=='annule').reduce((s,r)=>{var c=(r.partnerType==='commission')?parseFloat(r.commission||0):0;return s+Math.max(0,prixMoi(r)-c);},0);return gb-ga;});
   else if(clientSort==='recent')clients.sort(function(a,b){var la=db.reservations.filter(r=>r.clientNom===a.nom).sort((x,y)=>new Date(y.dateAller)-new Date(x.dateAller))[0];var lb=db.reservations.filter(r=>r.clientNom===b.nom).sort((x,y)=>new Date(y.dateAller)-new Date(x.dateAller))[0];return (lb?new Date(lb.dateAller):0)-(la?new Date(la.dateAller):0);});
-  if(search)clients=clients.filter(function(c){return chercheOk(search,[c.nom],c.tel);});
+  if(clientPart!=='tous')clients=clients.filter(function(c){return !!partenaireClient(c.nom)===(clientPart==='part');});
+  if(search)clients=clients.filter(function(c){return chercheOk(search,[c.nom,partenaireClient(c.nom)],c.tel);});
   var el=document.getElementById('clients-list');if(!el)return;
-  if(!clients.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div><div class="empty-text">Créés automatiquement lors des réservations</div></div>';return;}
+  if(!clients.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div><div class="empty-text">'+(clientPart==='tous'&&!search?'Créés automatiquement lors des réservations':'Aucun client ne correspond')+'</div></div>';return;}
   var html='';
   clients.forEach(function(cl){
     var n=cntRes(cl.nom),vip=isVip(cl.nom);
@@ -2408,6 +2427,7 @@ function renderClients(){
     html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
     html+='<div style="font-weight:700;font-size:0.95rem">'+escH(cl.nom)+(vip?' ⭐':'')+(cl.blacklist?' ⛔':'')+'</div>';
     html+='<span class="badge '+(vip?'badge-gold':'badge-blue')+'">'+(vip?'VIP':n+' course'+(n>1?'s':''))+'</span></div>';
+    var _bp=badgePartClient(cl.nom);if(_bp)html+='<div style="margin-bottom:5px">'+_bp+'</div>';
     html+='<div style="font-size:0.78rem;color:var(--text2)">'+escH(cl.tel||'')+(cl.email?' · '+escH(cl.email):'')+'</div>';
     html+='<div style="display:flex;gap:5px;margin-top:8px"><span class="badge badge-green">'+fmt(gains)+' total</span>';
     if(cl.langue&&cl.langue!=='fr')html+='<span class="badge badge-gray">'+cl.langue.toUpperCase()+'</span>';
@@ -3727,9 +3747,9 @@ function saveReservationCore(){
   /* Date ou heure changée : le calendrier du téléphone ne suit pas tout seul */
   if(editId&&!(window.CalAuto&&CalAuto.remplace())){const _cal=calChangements(existingR,r);if(_cal)setTimeout(()=>alert(_cal),350);}
   /* Course existante confiée à un partenaire (ou date changée) : on propose tout de suite le rappel de la veille */
-  if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
+  if(editId&&!estVehiculeSecondaire(r)&&estConfiee(r)){const _pl=progMsgsListe(r).filter(x=>x.dest==='partenaire'&&!x.tard&&!(r.progMsgs&&r.progMsgs[x.cle]));if(_pl.length&&(_confChange||r.dateAller!==existingR.dateAller||r.dateRetour!==existingR.dateRetour))setTimeout(()=>{try{proposerProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},600);}
   /* Courses enchaînées : on demande d'abord, puis la suite habituelle (calendrier, rappels) */
-  if(!editId){const _suite=()=>{try{if(window._ctNouveau===nom)ctProposer(nom);}catch(e){console.error('contact:',e);}window._ctNouveau=null;if(!(window.CalAuto&&CalAuto.remplace())&&confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))openProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
+  if(!editId){const _suite=()=>{try{if(window._ctNouveau===nom)ctProposer(nom);}catch(e){console.error('contact:',e);}window._ctNouveau=null;if(!(window.CalAuto&&CalAuto.remplace())&&confirm("Ajouter au calendrier ?"))exportICS(r);setTimeout(()=>{try{if(!estVehiculeSecondaire(r))proposerProgMsgs(r.id);}catch(e){console.error('openProgMsgs:',e);}},700);};setTimeout(()=>{try{enchProposer(r,_suite);}catch(e){console.error('enchainement:',e);_suite();}},500);}
   else if(r.dateAller!==existingR.dateAller||r.heure!==existingR.heure||r.dateRetour!==existingR.dateRetour||r.heureRetour!==existingR.heureRetour||r.depart!==existingR.depart||r.arrivee!==existingR.arrivee||r.departRetour!==existingR.departRetour||r.arriveeRetour!==existingR.arriveeRetour||r.vehicule!==existingR.vehicule||r.type!==existingR.type){setTimeout(()=>{try{if(!document.querySelector('.overlay.open:not(#m-res)'))enchProposer(r,null);}catch(e){console.error('enchainement:',e);}},1400);}
 }
 /* Message de confirmation au client (FR / EN / NL), à partir d'une course */
@@ -3797,7 +3817,7 @@ function envoyerConfirmation(id){
   pop.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)';
   pop.innerHTML='<div style="background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px 28px;width:100%;max-width:480px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 -4px 30px rgba(0,0,0,0.4)">'
     +'<div style="text-align:center;font-weight:800;font-size:1.02rem">Confirmation au client</div>'
-    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 12px">'+escH(r.clientNom||'')+(tel?' · '+escH(r.clientTel):' · ⚠️ pas de numéro')+'</div>'
+    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 12px">'+escH(r.clientNom||'')+(tel?' · '+escH(r.clientTel):' · ⚠️ pas de numéro')+(badgePartCourse(r)?'<br>'+badgePartCourse(r):'')+'</div>'
     +'<div class="wa-preview" style="overflow:auto;max-height:46vh;white-space:pre-wrap;margin-bottom:12px">'+escH(msg)+'</div>'
     +'<div style="display:flex;gap:8px;margin-bottom:8px">'
     +'<button id="cf-wa" style="flex:1;padding:14px 6px;background:#25D366;color:#fff;border:none;border-radius:14px;font-weight:700;font-size:0.92rem">💬 WhatsApp</button>'
@@ -4367,6 +4387,13 @@ function envoyerRappelPartenaire(id,sens){
 }
 
 /* ===== PROGRAMMER LES MESSAGES J-7 / J-1 (Samsung Messages) ===== */
+function surAndroid(){return /Android/i.test(navigator.userAgent||'');}
+/* L'iPhone ne sait pas programmer un SMS : pas de fenêtre, la liste du jour s'en charge */
+function proposerProgMsgs(id){
+  if(surAndroid()){openProgMsgs(id);return;}
+  var r=db.reservations.find(function(x){return x.id===id;});
+  if(r&&progMsgsListe(r).some(function(x){return !x.tard;}))showToast('📨 Rappels prévus dans « À envoyer aujourd’hui »');
+}
 function progMsgsListe(r){
   var out=[];if(!r||r.statut==='annule'||estVehiculeSecondaire(r))return out;
   var auj=new Date();auj.setHours(0,0,0,0);
@@ -4403,8 +4430,8 @@ function openProgMsgs(id){
     var pm=r.progMsgs||{};
     var h='<div style="background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px 28px;width:100%;max-width:480px;max-height:88vh;overflow:auto;box-shadow:0 -4px 30px rgba(0,0,0,0.4)">'
       +'<div style="text-align:center;font-weight:800;font-size:1.05rem">📅 Programmer les messages</div>'
-      +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 14px">'+escH(r.clientNom)+(tel?' · '+escH(r.clientTel):' · ⚠️ pas de numéro')+'</div>'
-      +'<div style="font-size:0.78rem;color:var(--text2);background:var(--bg2,rgba(0,0,0,0.05));border-radius:10px;padding:8px 10px;margin-bottom:12px">Appuie sur <b>SMS</b> : le message s\'ouvre déjà écrit. Dans Samsung Messages, fais <b>+ → Programmer le message</b>, choisis la date indiquée, puis reviens cocher ✅.</div>';
+      +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin:4px 0 14px">'+escH(r.clientNom)+(tel?' · '+escH(r.clientTel):' · ⚠️ pas de numéro')+(badgePartCourse(r)?'<br>'+badgePartCourse(r):'')+'</div>'
+      +'<div style="font-size:0.78rem;color:var(--text2);background:var(--bg2,rgba(0,0,0,0.05));border-radius:10px;padding:8px 10px;margin-bottom:12px">'+(surAndroid()?'Appuie sur <b>SMS</b> : le message s\'ouvre déjà écrit. Dans Samsung Messages, fais <b>+ → Programmer le message</b>, choisis la date indiquée, puis reviens cocher ✅.':'<b>Rien à programmer sur iPhone :</b> le jour venu, chaque message apparaît dans <b>À envoyer aujourd\'hui</b>, sur l\'accueil. Si tu en envoies un maintenant, coche ✅ pour qu\'il n\'y revienne pas.')+'</div>';
     liste.forEach(function(x,i){
       var dStr=x.envoi.toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
       var fait=!!pm[x.cle];
@@ -4475,7 +4502,7 @@ function sendRappel(id,sens){
   var smsUrl=tel?'sms:'+tel+'?body='+encodedMsg:'sms:?body='+encodedMsg;
   popup.innerHTML='<div style="background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px 32px;width:100%;max-width:480px;box-shadow:0 -4px 30px rgba(0,0,0,0.4)">'
     +'<div style="text-align:center;font-weight:700;font-size:1rem;margin-bottom:6px">'+(isRetour?'🛬 Rappel retour':'💬 Rappel aller')+' via...</div>'
-    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin-bottom:20px">'+escH(r.clientNom)+(tel?' · '+escH(r.clientTel):'')+'</div>'
+    +'<div style="text-align:center;font-size:0.8rem;color:var(--text3);margin-bottom:20px">'+escH(r.clientNom)+(tel?' · '+escH(r.clientTel):'')+(badgePartCourse(r)?'<br>'+badgePartCourse(r):'')+'</div>'
     +'<div style="display:flex;gap:12px;margin-bottom:12px">'
     +'<button id="rappel-wa-btn" style="flex:1;padding:14px 8px;background:#25D366;color:#fff;border:none;border-radius:14px;font-size:0.95rem;font-weight:700;cursor:pointer">📱 WhatsApp</button>'
     +'<button id="rappel-sms-btn" style="flex:1;padding:14px 8px;background:var(--gold);color:#000;border:none;border-radius:14px;font-size:0.95rem;font-weight:700;cursor:pointer">✉️ SMS</button>'
@@ -4809,6 +4836,8 @@ function testNotification(){
 }
 
 function setPartnerHistFilter(f,el){partnerHistFilter=f;document.querySelectorAll('#page-partners .chip-phist').forEach(c=>c.classList.remove('active'));if(el)el.classList.add('active');renderPartners();}
+var clientPart='tous';
+function setClientPart(f,el){clientPart=f;document.querySelectorAll('#page-clients .chip-cpart').forEach(function(c){c.classList.remove('active');});if(el)el.classList.add('active');renderClients();}
 function setClientSort(s,el){clientSort=s;document.querySelectorAll('#page-clients .chip-csort').forEach(c=>c.classList.remove('active'));if(el)el.classList.add('active');renderClients();}
 // ===== SWIPE TO DELETE =====
 function initSwipe(wrap){
@@ -4899,8 +4928,8 @@ function ligneAccueil(x,demain){
   if(estConfiee(r)&&confieSens(r,x.sens))badge='<span class="acc-badge" style="color:#8a6d1f;background:#f6eed6">🤝 '+escH(r.confieA)+'</span>';
   else if(!demain&&r.paiement==='aconfirmer'&&courseCommencee(r))badge='<span class="acc-badge" style="color:#b45309;background:#fdf0dc">à encaisser</span>';
   else if(rappelFait(r,x.sens))badge='<span class="acc-badge" style="color:#15803d;background:#e3f5e8">rappel envoyé</span>';
-  var h='<div class="acc-ligne" data-id="'+r.id+'" onclick="showDetailRes(this.dataset.id)"><span class="acc-h">'+escH(x.heure||'—')+'</span><span class="acc-c"><b>'+escH(r.clientNom||'Client')+'</b><span>'+escH(lieuCourt(dep))+' → '+escH(lieuCourt(arr))+(x.sens==='retour'?' · retour':'')+'</span></span>'+badge+'</div>';
-  if(demain&&!rappelFait(r,x.sens)&&r.clientTel&&!(estConfiee(r)&&confieSens(r,x.sens)))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="sendRappel(this.dataset.id,&quot;'+x.sens+'&quot;)">💬 Envoyer le rappel à '+escH(((r.clientNom||'').split(' ').pop())||'client')+'</button>';
+  var h='<div class="acc-ligne" data-id="'+r.id+'" onclick="showDetailRes(this.dataset.id)"><span class="acc-h">'+escH(x.heure||'—')+'</span><span class="acc-c"><b>'+escH(r.clientNom||'Client')+'</b><span>'+escH(lieuCourt(dep))+' → '+escH(lieuCourt(arr))+(x.sens==='retour'?' · retour':'')+'</span>'+badgePartCourse(r)+'</span>'+badge+'</div>';
+  if(demain&&!rappelFait(r,x.sens)&&!(r.progMsgs&&r.progMsgs[x.sens==='retour'?'rJ1':'aJ1'])&&r.clientTel&&!(estConfiee(r)&&confieSens(r,x.sens)))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="sendRappel(this.dataset.id,&quot;'+x.sens+'&quot;)">💬 Envoyer le rappel à '+escH(((r.clientNom||'').split(' ').pop())||'client')+'</button>';
   if(!demain&&erVisible(x))h+='<button class="btn btn-green btn-full" style="margin:2px 0 8px;font-size:0.82rem" data-id="'+r.id+'" onclick="erOuvrir(this.dataset.id,&quot;'+x.sens+'&quot;)">'+erTitre(r,x.sens)+'</button>';
   return h;
 }
@@ -4912,7 +4941,7 @@ function renderAccueil(){
   var items=[];
   var nP=(typeof getPaiementsAConfirmer==='function')?getPaiementsAConfirmer().length:0;if(nP)items.push(['#ea580c',nP+' paiement'+(nP>1?'s':'')+' à confirmer','Encaisser',"showPage('encaisser')"]);
   var nV=(typeof aVirementDu==='function')?db.reservations.filter(aVirementDu).length:0;if(nV)items.push(['#dc2626',nV+' virement'+(nV>1?'s':'')+' pas encore reçu'+(nV>1?'s':''),'Voir',"goVirements()"]);
-  var nJ=(typeof getRelancesJ7==='function')?getRelancesJ7().length:0;if(nJ)items.push(['#2563eb',nJ+' message'+(nJ>1?'s':'')+' J-7 à envoyer','Envoyer','openRelanceJ7()']);
+  var nJ=(typeof getMsgsJour==='function')?getMsgsJour().length:0;if(nJ)items.push(['#2563eb',nJ+' message'+(nJ>1?'s':'')+' à envoyer aujourd’hui','Envoyer','openMsgsJour()']);
   var af=g('acc-afaire');if(af)af.innerHTML=items.length?'<div class="card acc-carte"><div class="acc-tete"><b>À faire</b></div>'+items.map(function(i){return '<button class="acc-todo" onclick="'+i[3]+'"><span class="acc-pt" style="background:'+i[0]+'"></span><span style="flex:1">'+i[1]+'</span><span class="acc-go">'+i[2]+' &#x203a;</span></button>';}).join('')+'</div>':'';
   var _r=getResultatMois(curMonth,curYear);sv('acc-prov',fmt(_r.provision));
 }
@@ -5024,13 +5053,15 @@ function delFrais2(id){if(confirm("Supprimer ce frais ?")){versCorbeille('frais'
 function markVmt(id,leg){const r=db.reservations.find(r=>r.id===id);if(r){if(leg!=='retour')r.vmtRecu=true;if(leg!=='aller'&&leg!=='tout'&&estSplit(r))r.vmtRecuRetour=true;if(!leg&&estSplit(r))r.vmtRecuRetour=true;save();try{renderDash();}catch(e){}try{renderRes();}catch(e){}try{renderAll();}catch(e){}if(typeof showToast==='function')showToast('✓ Virement reçu');}}
 
 
-function openClientModal(editId){const c=editId?db.clients.find(x=>x.id===editId):null;sv('client-modal-title',c?'Modifier client':'Nouveau client');g('c-edit-id').value=editId||'';g('c-nom').value=c?.nom||'';g('c-tel').value=c?.tel||'';g('c-email').value=c?.email||'';g('c-adresse').value=c?.adresse||'';g('c-lat').value=c?.lat||'';g('c-lon').value=c?.lon||'';g('c-notes').value=c?.notes||'';g('c-blacklist').checked=c?.blacklist||false;g('c-bl-raison').value=c?.blRaison||'';g('c-bl-fg').style.display=c?.blacklist?'block':'none';setChips('c-langue-chips','c-langue',c?.langue||'fr');openModal('m-client');}
+function openClientModal(editId){const c=editId?db.clients.find(x=>x.id===editId):null;sv('client-modal-title',c?'Modifier client':'Nouveau client');g('c-edit-id').value=editId||'';g('c-nom').value=c?.nom||'';g('c-tel').value=c?.tel||'';g('c-email').value=c?.email||'';g('c-adresse').value=c?.adresse||'';g('c-lat').value=c?.lat||'';g('c-lon').value=c?.lon||'';g('c-notes').value=c?.notes||'';g('c-blacklist').checked=c?.blacklist||false;g('c-bl-raison').value=c?.blRaison||'';g('c-bl-fg').style.display=c?.blacklist?'block':'none';setChips('c-langue-chips','c-langue',c?.langue||'fr');var _p=c?partenaireClient(c.nom):'',_l=(db.partners||[]).map(function(x){return x.nom;});if(_p&&_l.indexOf(_p)<0)_l.push(_p);g('c-partenaire').innerHTML='<option value="direct">Moi (client direct)</option>'+_l.map(function(n){return '<option value="'+escH(n)+'">🤝 '+escH(n)+'</option>';}).join('');g('c-partenaire').value=_p||'direct';openModal('m-client');}
 function saveClient(){
   const editId=g('c-edit-id').value,bl=g('c-blacklist').checked;
   const oldClient=editId?db.clients.find(x=>x.id===editId):null;
   const oldNom=oldClient?oldClient.nom:'';
   const c={id:editId||genId(),nom:g('c-nom').value.trim(),tel:g('c-tel').value.trim(),email:g('c-email').value.trim(),adresse:g('c-adresse').value.trim(),lat:parseFloat(g('c-lat').value)||null,lon:parseFloat(g('c-lon').value)||null,langue:g('c-langue').value,notes:g('c-notes').value.trim(),blacklist:bl,blRaison:bl?g('c-bl-raison').value.trim():''};
   if(!c.nom){alert('Nom requis');return;}
+  /* on ne retient le choix que s'il diffère de ce que disent les courses */
+  var _part=g('c-partenaire').value||'direct';if(_part!==(partenaireDeduit(oldNom||c.nom)||'direct'))c.partenaire=_part;
   if(editId){
     const i=db.clients.findIndex(x=>x.id===editId);if(i!==-1){['ctAjoute','ctVu'].forEach(function(k){if(db.clients[i][k]&&c[k]==null)c[k]=db.clients[i][k];});db.clients[i]=c;}
     // Propager les changements nom/tel/langue dans toutes les réservations existantes
@@ -5057,7 +5088,7 @@ function showDetailClient(id){
   const last=db.reservations.filter(r=>r.clientNom===c.nom).sort((a,b)=>new Date(b.dateAller)-new Date(a.dateAller)).slice(0,3);
   sv('dc-title',c.nom+(vip?' ⭐':'')+(c.blacklist?' ⛔':''));
   const dc=g('dc-content');
-  if(dc)dc.innerHTML=(c.blacklist?'<div class="alert alert-red">⛔ Blacklisté'+(c.blRaison?' — '+escH(c.blRaison):'')+'</div>':'')+'<div class="dr"><span class="dr-label">Téléphone</span><span class="dr-val">'+(c.tel?'<a href="tel:'+escH(c.tel)+'" style="color:var(--blue2)">'+escH(c.tel)+'</a>':'—')+'</span></div>'+(c.email?'<div class="dr"><span class="dr-label">Email</span><span class="dr-val">'+escH(c.email)+'</span></div>':'')+(c.adresse?'<div class="dr"><span class="dr-label">Adresse</span><span class="dr-val">'+escH(c.adresse)+'</span></div>':'')+'<div class="dr"><span class="dr-label">Statut</span><span class="dr-val '+(vip?'c-gold':'')+'"> '+(vip?'⭐ VIP (-'+db.settings.vip.reduc+'%)':'Standard')+'</span></div><div class="dr"><span class="dr-label">Courses</span><span class="dr-val">'+n+'</span></div><div class="dr"><span class="dr-label">CA total</span><span class="dr-val c-gold">'+fmt(gains)+'</span></div>'+(last.length?'<div class="divider"></div><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Dernières courses</div>'+last.map(r=>'<div class="dr"><span class="dr-label">'+new Date(r.dateAller).toLocaleDateString('fr-BE')+' · '+escH((r.depart||'').substring(0,14))+'→'+escH((r.arrivee||'').substring(0,14))+'</span><span class="dr-val c-gold">'+fmt(r.prix)+'</span></div>').join(''):'')+(c.notes?'<div class="divider"></div><div style="font-size:0.78rem;color:var(--text2)">'+escH(c.notes)+'</div>':'');
+  if(dc)dc.innerHTML=(c.blacklist?'<div class="alert alert-red">⛔ Blacklisté'+(c.blRaison?' — '+escH(c.blRaison):'')+'</div>':'')+'<div class="dr"><span class="dr-label">Origine</span><span class="dr-val">'+(badgePartClient(c.nom)||'Mon client')+'</span></div><div class="dr"><span class="dr-label">Téléphone</span><span class="dr-val">'+(c.tel?'<a href="tel:'+escH(c.tel)+'" style="color:var(--blue2)">'+escH(c.tel)+'</a>':'—')+'</span></div>'+(c.email?'<div class="dr"><span class="dr-label">Email</span><span class="dr-val">'+escH(c.email)+'</span></div>':'')+(c.adresse?'<div class="dr"><span class="dr-label">Adresse</span><span class="dr-val">'+escH(c.adresse)+'</span></div>':'')+'<div class="dr"><span class="dr-label">Statut</span><span class="dr-val '+(vip?'c-gold':'')+'"> '+(vip?'⭐ VIP (-'+db.settings.vip.reduc+'%)':'Standard')+'</span></div><div class="dr"><span class="dr-label">Courses</span><span class="dr-val">'+n+'</span></div><div class="dr"><span class="dr-label">CA total</span><span class="dr-val c-gold">'+fmt(gains)+'</span></div>'+(last.length?'<div class="divider"></div><div style="font-size:0.65rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Dernières courses</div>'+last.map(r=>'<div class="dr"><span class="dr-label">'+new Date(r.dateAller).toLocaleDateString('fr-BE')+' · '+escH((r.depart||'').substring(0,14))+'→'+escH((r.arrivee||'').substring(0,14))+'</span><span class="dr-val c-gold">'+fmt(r.prix)+'</span></div>').join(''):'')+(c.notes?'<div class="divider"></div><div style="font-size:0.78rem;color:var(--text2)">'+escH(c.notes)+'</div>':'');
   const dcnr=g('dc-newres-btn');if(dcnr)dcnr.onclick=()=>{closeModal('m-detail-client');openNewRes();setTimeout(()=>{g('r-client-nom').value=c.nom;g('r-client-tel').value=c.tel||'';setChips('r-langue-chips','r-langue',c.langue||'fr');if(c.adresse)g('r-depart').value=c.adresse;if(c.lat&&c.lon)acC['r-depart']={lat:c.lat,lon:c.lon};},300);};
   const dceb=g('dc-edit-btn');if(dceb)dceb.onclick=()=>{closeModal('m-detail-client');openClientModal(id);};
   const dcdb=g('dc-del-btn');if(dcdb)dcdb.onclick=()=>{if(confirm("Supprimer ce client ?")){db.clients=db.clients.filter(x=>x.id!==id);save();closeModal('m-detail-client');renderClients();}};
@@ -5106,21 +5137,27 @@ function ctTelCle(t){
 function ctMailCle(m){return String(m||'').trim().toLowerCase();}
 function ctNomCle(n){return ctPlat(String(n||'').replace(/\([^)]*\)/g,' ')).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ');}
 function ctEsc(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\;').replace(/,/g,'\\,');}
+/* Dans le répertoire, le partenaire est écrit après le nom : « Marie Dupont (Taxi Sandro) » */
+function ctNomRepertoire(nom){
+  var np=ctNomPrenom(nom),p=partenaireClient(nom);
+  return p?{prenom:np.prenom,nom:(np.nom+' ('+p+')').trim()}:np;
+}
+function ctNomAffiche(nom){var n=ctNomRepertoire(nom);return (n.prenom+' '+n.nom).trim();}
 function ctVcard(c,o){
   o=o||{};
-  var np=ctNomPrenom(c.nom),L=['BEGIN:VCARD','VERSION:3.0'];
+  var np=ctNomRepertoire(c.nom),pa=partenaireClient(c.nom),L=['BEGIN:VCARD','VERSION:3.0'];
   L.push('N:'+ctEsc(np.nom)+';'+ctEsc(np.prenom)+';;;');
   L.push('FN:'+ctEsc((np.prenom+' '+np.nom).trim()));
   (o.tels||[c.tel]).forEach(function(t){var k=ctTelCle(t);if(k)L.push('TEL;TYPE=CELL:+'+k);else if(t)L.push('TEL;TYPE=CELL:'+String(t).replace(/[^\d+]/g,''));});
   if(c.email)L.push('EMAIL;TYPE=INTERNET:'+String(c.email).trim());
   if(c.adresse)L.push('ADR;TYPE=HOME:;;'+ctEsc(c.adresse)+';;;;');
-  var n=cntRes(c.nom),note='Client Facciolini Mobility';
+  var n=cntRes(c.nom),note=pa?'Client de '+pa+' (partenaire)':'Client Facciolini Mobility';
   if(isVip(c.nom))note+=' — VIP ⭐';
   if(n>0)note+=' ('+n+' course'+(n>1?'s':'')+')';
   if(c.langue&&c.langue!=='fr')note+=' — Langue : '+c.langue.toUpperCase();
   if(o.aussi&&o.aussi.length)note+=' — Même numéro : '+o.aussi.join(', ');
   if(c.notes)note+=' — '+c.notes;
-  L.push('NOTE:'+ctEsc(note),'ORG:Client Facciolini Mobility','END:VCARD');
+  L.push('NOTE:'+ctEsc(note),'ORG:'+ctEsc(pa?'Client de '+pa:'Client Facciolini Mobility'),'END:VCARD');
   return L.join('\r\n')+'\r\n';
 }
 /* Lit un fichier .vcf : numéros, e-mails et noms déjà présents */
@@ -5183,14 +5220,14 @@ async function ctEnregistrer(txt,nom){
 /* ----- Ajout direct dans les contacts iCloud, par le même relais que le calendrier : oui / non ----- */
 function ctDirect(){return !!(window.CalAuto&&CalAuto.contactOk&&CalAuto.contactOk());}
 function ctFiche(c){
-  var np=ctNomPrenom(c.nom),k=ctTelCle(c.tel),n='Client Facciolini Mobility';
+  var np=ctNomRepertoire(c.nom),k=ctTelCle(c.tel),pa=partenaireClient(c.nom),n=pa?'Client de '+pa+' (partenaire)':'Client Facciolini Mobility';
   if(c.langue&&c.langue!=='fr')n+=' — Langue : '+c.langue.toUpperCase();
   return {id:String(c.id),nom:np.nom,prenom:np.prenom,tel:k?'+'+k:String(c.tel||'').replace(/[^\d+]/g,''),email:String(c.email||'').trim(),adresse:c.adresse||'',note:n};
 }
 async function ctAjouter(c){
-  showToast('📲 Ajout de '+nomClient(c.nom)+'…');
+  showToast('📲 Ajout de '+ctNomAffiche(c.nom)+'…');
   var r=null;try{r=await CalAuto.contact(ctFiche(c));}catch(e){console.error('contact:',e);}
-  if(r&&r.ok){c.ctAjoute=dateLocale();save();showToast(r.deja?'👍 '+nomClient(c.nom)+' est déjà dans tes contacts':'✅ '+nomClient(c.nom)+' ajouté à tes contacts');return true;}
+  if(r&&r.ok){c.ctAjoute=dateLocale();save();showToast(r.deja?'👍 '+ctNomAffiche(c.nom)+' est déjà dans tes contacts':'✅ '+ctNomAffiche(c.nom)+' ajouté à tes contacts');return true;}
   alert('Le contact n\'a pas pu être ajouté.\n\nRéessaie plus tard avec le bouton 📲 Répertoire de la fiche client.');return false;
 }
 /* Nouveau client : on demande une seule fois, sauf si son numéro est déjà celui d'un autre client */
@@ -5199,7 +5236,7 @@ function ctProposer(nom){
   var c=(db.clients||[]).find(function(x){return x.nom===nom;});if(!c||c.ctAjoute||c.ctVu)return;
   var k=ctTelCle(c.tel);if(!k||db.clients.some(function(x){return x!==c&&ctTelCle(x.tel)===k;}))return;
   c.ctVu=true;save();
-  if(confirm('Ajouter '+nomClient(c.nom)+' à tes contacts ?'))ctAjouter(c);
+  if(confirm('Ajouter '+ctNomAffiche(c.nom)+' à tes contacts ?'))ctAjouter(c);
 }
 async function exportVCF(){
   var c=(db.clients||[]).find(function(x){return x.id===window._currentClientId;});
@@ -5208,7 +5245,7 @@ async function exportVCF(){
   trackUsage('export-vcard');
   if(ctDirect()&&c.tel){
     var cree=parseInt(String(c.id).slice(0,8),36),ancien=c.ctAjoute||(cree>1.7e12&&cree<Date.UTC(2026,11,15,18));
-    if(confirm(ancien?nomClient(c.nom)+' est normalement déjà dans tes contacts.\n\nL\'ajouter quand même ? (risque de doublon)':'Ajouter '+nomClient(c.nom)+' à tes contacts ?'))ctAjouter(c);
+    if(confirm(ancien?nomClient(c.nom)+' est normalement déjà dans tes contacts.\n\nL\'ajouter quand même ? (risque de doublon)':'Ajouter '+ctNomAffiche(c.nom)+' à tes contacts ?'))ctAjouter(c);
     return;
   }
   var ok=await ctEnregistrer(ctVcard(c),String(c.nom||'client').replace(/[^a-zA-Z0-9\-_]/g,'_')+'.vcf');
@@ -5262,7 +5299,7 @@ async function ctTelecharger(){
   g('ct-contenu').innerHTML='<div class="alert alert-green" style="display:block;line-height:1.55"><b>Fichier prêt : '+l.length+' contact'+(l.length>1?'s':'')+'</b><br>Ouvre-le (dossier Téléchargements) et accepte l\'ajout. Fais-le sur un seul appareil : iCloud copie ensuite sur l\'autre.<br><b>N\'ouvre ce fichier qu\'une seule fois</b>, sinon tu risques des doublons.</div>';
   _ct=null;
 }
-function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&chercheOk(q,[c.nom],c.tel)).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+'</div><div class="ac-sub">'+escH(c.tel||'')+(c.adresse?' · '+escH(c.adresse.substring(0,30)):'')+'</div></div>').join('');drop.style.display='block';}
+function acClient(input){const q=input.value.toLowerCase(),drop=g('ac-client-drop');if(q.length<2){drop.style.display='none';return;}const m=db.clients.filter(c=>!c.blacklist&&chercheOk(q,[c.nom],c.tel)).slice(0,6);if(!m.length){drop.style.display='none';return;}drop.innerHTML=m.map(c=>'<div class="ac-item" onclick="fillClient(\''+c.id+'\')"><div class="ac-main">'+escH(c.nom)+(isVip(c.nom)?' ⭐':'')+' '+badgePartClient(c.nom)+'</div><div class="ac-sub">'+escH(c.tel||'')+(c.adresse?' · '+escH(c.adresse.substring(0,30)):'')+'</div></div>').join('');drop.style.display='block';}
 function fillClient(id){const c=db.clients.find(x=>x.id===id);if(!c)return;g('r-client-nom').value=c.nom;g('r-client-tel').value=c.tel||'';setChips('r-langue-chips','r-langue',c.langue||'fr');g('ac-client-drop').style.display='none';const svc=g('r-service')?.value||'depose';const isRec=(svc==='recuperation');const addrField=isRec?'r-arrivee':'r-depart';const latField=isRec?'r-arr-lat':'r-dep-lat';const lonField=isRec?'r-arr-lon':'r-dep-lon';const acKey=isRec?'r-arrivee':'r-depart';const otherKey=isRec?'r-depart':'r-arrivee';if(c.adresse&&!g(addrField).value){g(addrField).value=c.adresse;if(c.lat&&c.lon){acC[acKey]={lat:c.lat,lon:c.lon};if(g(latField))g(latField).value=c.lat;if(g(lonField))g(lonField).value=c.lon;}assurerDistanceAller();}updCalc();setTimeout(showClientAddrBtns,100);}
 function openFraisModal(editId,preset){sv('frais-modal-title',editId?'Modifier frais':(preset==='parking-zav'?'Recharge carte parking':'Nouveau frais'));g('frais-edit-id').value=editId||'';const f=editId?db.frais.find(x=>x.id===editId):(preset==='parking-zav'?{type:'parking',desc:'Recharge carte parking Zaventem (P15)',fournisseur:'Brussels Airport',date:dateLocale(),montant:''}:null);g('frais-desc').value=f?.desc||'';g('frais-date').value=f?.date||dateLocale();g('frais-montant').value=f?.montant||'';g('frais-fournisseur').value=f?.fournisseur||'';setChips('frais-type-chips','frais-type',f?.type||'entretien');openModal('m-frais');}
 function saveFrais(){const editId=g('frais-edit-id').value;const f={id:editId||genId(),type:g('frais-type').value,desc:g('frais-desc').value.trim(),date:g('frais-date').value,montant:parseFloat(g('frais-montant').value)||0,fournisseur:g('frais-fournisseur').value.trim(),paiement:(g('frais-paiement')&&g('frais-paiement').value)||'bancontact'};if(!f.montant||!f.date){alert('Date et montant requis');return;}if(editId){const i=db.frais.findIndex(x=>x.id===editId);if(i!==-1)db.frais[i]=f;}else db.frais.push(f);save();closeModal('m-frais');renderFin();}
@@ -5280,6 +5317,7 @@ function savePartner(){
       var nbSync=0;
       db.reservations.forEach(function(r){if(r.source===oldNom){r.source=p.nom;nbSync++;}if(r.confieA===oldNom){r.confieA=p.nom;nbSync++;}});
       if(nbSync>0)console.log('[FM] '+nbSync+' réservation(s) mises à jour pour partenaire renommé.');
+      (db.clients||[]).forEach(function(c){if(c.partenaire===oldNom)c.partenaire=p.nom;});
       (db.partnerSoldes||[]).forEach(function(h){if(h.partenaire===oldNom)h.partenaire=p.nom;});
       (db.partnerAjust||[]).forEach(function(a){if(a.partenaire===oldNom)a.partenaire=p.nom;});
       if(db.partnerMoisMasques&&db.partnerMoisMasques[oldNom]){db.partnerMoisMasques[p.nom]=db.partnerMoisMasques[oldNom];delete db.partnerMoisMasques[oldNom];}
@@ -6756,6 +6794,84 @@ function applyUpdate(){
 </script>
 
 <script>
+/* ===== MESSAGES À ENVOYER AUJOURD'HUI (J-7, veille, partenaires) =====
+   J-7 : de 7 à 4 jours avant (rattrapage si l'app n'a pas été ouverte). Veille : la veille seulement. */
+function msgJourFait(r,x){
+  if(r.progMsgs&&r.progMsgs[x.cle])return true;
+  if(x.cle==='aJ7')return !!r.rappelJ7Envoye;
+  if(x.cle==='rJ7')return !!r.rappelJ7RetourEnvoye;
+  if(x.cle==='aJ1'||x.cle==='rJ1')return rappelFait(r,x.sens);
+  return false;
+}
+function getMsgsJour(){
+  var auj=new Date();auj.setHours(0,0,0,0);var out=[];
+  db.reservations.forEach(function(r){
+    if(r.statut==='termine')return;
+    progMsgsListe(r).forEach(function(x){
+      var d=new Date(x.envoi);d.setDate(d.getDate()+x.jours);
+      var dj=Math.round((d-auj)/86400000);
+      if(x.jours===7?!(dj>3&&dj<=7):dj!==1)return;
+      if(msgJourFait(r,x))return;
+      out.push({r:r,x:x,dj:dj,date:d,heure:(x.sens==='retour'&&r.type!=='aller'?r.heureRetour:r.heure)||r.heure||''});
+    });
+  });
+  out.sort(function(a,b){return a.dj-b.dj||String(a.heure).localeCompare(String(b.heure));});
+  return out;
+}
+function majBadgeJour(){var el=g('chip-jour-count');if(!el)return;var n=getMsgsJour().length;el.textContent=n?'('+n+')':'';}
+function msgJourMarquer(id,cle,fait){
+  var r=db.reservations.find(function(x){return x.id===id;});if(!r)return;
+  var champ={aJ7:'rappelJ7Envoye',rJ7:'rappelJ7RetourEnvoye',aJ1:'rappelEnvoye',rJ1:'rappelRetourEnvoye'}[cle],t=new Date().toISOString();
+  if(champ){if(fait)r[champ]=t;else delete r[champ];}
+  else{r.progMsgs=r.progMsgs||{};if(fait)r.progMsgs[cle]=t;else delete r.progMsgs[cle];}
+  save();
+}
+function openMsgsJour(){
+  var ex=document.getElementById('msgs-jour-overlay');if(ex)ex.remove();
+  var L=getMsgsJour(),faits={};
+  var ov=document.createElement('div');ov.id='msgs-jour-overlay';
+  ov.style.cssText='position:fixed;inset:0;background:var(--bg,#111);z-index:9998;overflow-y:auto;-webkit-overflow-scrolling:touch';
+  function carte(it,i){
+    var r=it.r,x=it.x,part=x.dest==='partenaire',ret=x.sens==='retour'&&(r.type==='ar-diff'||r.type==='ar-jour');
+    var tel=part?telPartenaire(r.confieA):(r.clientTel||''),f=!!faits[i];
+    var trajet=ret?lieuCourt(r.departRetour||r.arrivee||'')+' → '+lieuCourt(r.arriveeRetour||r.depart||''):lieuCourt(r.depart||'')+' → '+lieuCourt(r.arrivee||'');
+    var h='<div class="card" style="margin-bottom:12px;padding:14px'+(f?';opacity:0.6':'')+'"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px">'
+      +'<div style="font-weight:700">'+(part?'🤝 '+escH(r.confieA)+' <span style="font-weight:400;font-size:0.8rem">(client : '+escH(r.clientNom||'—')+')</span>':escH(r.clientNom||'—'))+'</div>'
+      +'<div style="font-size:0.72rem;background:var(--gold);color:#000;border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap;align-self:flex-start">'+(it.dj===1?'Demain':'Dans '+it.dj+' jours')+'</div></div>'
+      +(!part&&badgePartCourse(r)?'<div style="margin-bottom:6px">'+badgePartCourse(r)+'</div>':'')
+      +'<div style="font-size:0.8rem;color:var(--text3)">'+(ret?'🛬 Retour':'🛫 Aller')+' · '+it.date.toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'})+(it.heure?' à '+escH(it.heure):'')+'</div>'
+      +'<div style="font-size:0.78rem;color:var(--text3);margin-bottom:10px">'+escH(trajet)+(tel?'':'<br>⚠️ Pas de numéro : choisis le contact dans Messages')+'</div>';
+    if(f)h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#2e7d32;font-weight:700;font-size:0.85rem">✅ Marqué envoyé</span><button class="btn btn-outline btn-sm mj-b" data-i="'+i+'" data-c="non">↺ Pas envoyé</button></div>';
+    else h+='<div style="display:flex;gap:8px">'
+      +'<button class="mj-b" data-i="'+i+'" data-c="sms" style="flex:1;padding:12px 6px;background:var(--gold);color:#000;border:none;border-radius:12px;font-weight:700">✉️ SMS</button>'
+      +'<button class="mj-b" data-i="'+i+'" data-c="wa" style="flex:1;padding:12px 6px;background:#25D366;color:#fff;border:none;border-radius:12px;font-weight:700">📱 WhatsApp</button>'
+      +'<button class="mj-b" data-i="'+i+'" data-c="ok" aria-label="Déjà fait" style="padding:12px 14px;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:12px">✓</button></div>';
+    return h+'</div>';
+  }
+  function rendu(){
+    var reste=L.filter(function(_,i){return !faits[i];}).length;
+    ov.innerHTML='<div style="padding:calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px"><div style="font-size:1.15rem;font-weight:800">📨 À envoyer aujourd’hui</div><button id="mj-x" class="btn btn-outline btn-sm">Fermer</button></div>'
+      +'<div style="font-size:0.8rem;color:var(--text3);margin-bottom:16px">'+(reste?reste+' message'+(reste>1?'s':'')+' à envoyer. Touche SMS ou WhatsApp : le texte est déjà écrit.':'✅ Tout est envoyé pour aujourd’hui.')+'</div>'
+      +L.map(carte).join('')+'</div>';
+    ov.querySelector('#mj-x').onclick=function(){ov.remove();renderRes();renderAccueil();};
+    ov.querySelectorAll('.mj-b').forEach(function(b){b.onclick=function(){
+      var i=+b.dataset.i,c=b.dataset.c,it=L[i],x=it.x;
+      var r=db.reservations.find(function(y){return y.id===it.r.id;});if(!r){showToast('Course introuvable');return;}
+      msgJourMarquer(r.id,x.cle,c!=='non');
+      if(c==='non')delete faits[i];else faits[i]=1;
+      rendu();
+      if(c!=='sms'&&c!=='wa')return;
+      trackUsage('msg-jour:'+x.cle+':'+c);
+      var part=x.dest==='partenaire',msg=encodeURIComponent(part?msgPartenaire(r,x.sens):buildMsgRappel(r,x.sens,it.dj));
+      var tel=(part?telPartenaire(r.confieA):(r.clientTel||'')).replace(/[^+\d]/g,'');
+      if(c==='wa')window.open('https://wa.me/'+tel+'?text='+msg,'_blank');
+      else window.location.href='sms:'+tel+'?&body='+msg;
+    };});
+  }
+  rendu();document.body.appendChild(ov);
+}
+
 /* ===== RELANCE GROUPEE J-7 ===== */
 /* Véhicule 2, 3… d'un groupe : le client a déjà le message via le véhicule 1 */
 function estVehiculeSecondaire(r){return !!(r&&r.groupe&&r.groupe!==r.id&&db.reservations.some(function(x){return x.id===r.groupe&&x.statut!=='annule';}));}
@@ -6817,6 +6933,7 @@ function openRelanceJ7(){
         +'<div style="font-weight:700;font-size:0.98rem">'+(r.clientNom||'—')+'</div>'
         +'<div style="font-size:0.72rem;background:var(--gold);color:#000;border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap">J-'+it.jours+'</div>'
         +'</div>'
+        +(badgePartCourse(r)?'<div style="margin-bottom:6px">'+badgePartCourse(r)+'</div>':'')
         +'<div style="font-size:0.78rem;color:var(--text3);margin-bottom:3px">'+titre+' &middot; '+dstr+(heure?' &agrave; '+heure:'')+'</div>'
         +'<div style="font-size:0.75rem;color:var(--text3);margin-bottom:10px">'+trajet+'</div>'
         +'<div style="display:flex;gap:8px">'
@@ -7261,6 +7378,8 @@ function ciblesCampagne(filtre){
     if(!s.tel)return;
     var cl=(db.clients||[]).find(function(c){return (c.nom||'').trim()===nom;});
     if(cl&&cl.blacklist)return;
+    /* les clients des partenaires ne reçoivent pas mes publicités, sauf choix exprès */
+    if(!!partenaireClient(nom)!==(filtre==='partenaires'))return;
     if(filtre==='uniques'&&s.n!==1)return;
     if(filtre==='fideles'&&s.n<2)return;
     var cle=nom+'|'+(window._campModele||'');
@@ -7311,7 +7430,8 @@ function renderCampagne(){
   h+='<div style="font-size:0.8rem;font-weight:700;margin-bottom:6px">Destinataires</div><div class="chips" style="margin-bottom:12px">'
    +'<div class="chip'+(window._campFiltre==='uniques'?' active':'')+'" onclick="setCampFiltre(\'uniques\')">Venus 1 seule fois</div>'
    +'<div class="chip'+(window._campFiltre==='fideles'?' active':'')+'" onclick="setCampFiltre(\'fideles\')">Clients fid&egrave;les</div>'
-   +'<div class="chip'+(window._campFiltre==='tous'?' active':'')+'" onclick="setCampFiltre(\'tous\')">Tous</div>'
+   +'<div class="chip'+(window._campFiltre==='tous'?' active':'')+'" onclick="setCampFiltre(\'tous\')">Tous mes clients</div>'
+   +'<div class="chip'+(window._campFiltre==='partenaires'?' active':'')+'" onclick="setCampFiltre(\'partenaires\')">🤝 Clients partenaires</div>'
    +'</div>';
 
   /* apercu du message */
@@ -7336,7 +7456,7 @@ function renderCampagne(){
     h+='<div class="card" id="camp-'+btoa(unescape(encodeURIComponent(x.nom))).replace(/=/g,'')+'" style="margin-bottom:9px;padding:12px'+(x.deja?';opacity:0.4':'')+'">'
      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
      +'<div style="flex:1;min-width:0">'
-     +'<div style="font-weight:700;font-size:0.92rem">'+escH(x.nom)+(x.courses>1?' <span style="font-size:0.7rem;color:var(--gold)">&#11088; '+x.courses+' courses</span>':'')+'</div>'
+     +'<div style="font-weight:700;font-size:0.92rem">'+escH(x.nom)+(x.courses>1?' <span style="font-size:0.7rem;color:var(--gold)">&#11088; '+x.courses+' courses</span>':'')+'</div>'+badgePartClient(x.nom)
      +'<div style="font-size:0.72rem;color:var(--text3)">'+escH(x.tel)+dep+'</div></div>';
     if(x.deja){
       h+='<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'
@@ -7549,7 +7669,7 @@ function renderDemandeAvis(){
      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
      +'<div style="flex:1;min-width:0">'
      +'<div style="font-weight:700;font-size:0.92rem">'+escH(x.nom)
-       +(frais?' <span style="font-size:0.68rem;background:var(--gold);color:#000;border-radius:20px;padding:2px 8px;font-weight:700">id&eacute;al</span>':'')+'</div>'
+       +(frais?' <span style="font-size:0.68rem;background:var(--gold);color:#000;border-radius:20px;padding:2px 8px;font-weight:700">id&eacute;al</span>':'')+'</div>'+badgePartClient(x.nom)
      +'<div style="font-size:0.72rem;color:var(--text3)">'
        +(x.jours===0?"course d'aujourd'hui":'il y a '+x.jours+' jour'+(x.jours>1?'s':''))
        +(x.dest?' &middot; '+escH(x.dest):'')+'</div></div>';
