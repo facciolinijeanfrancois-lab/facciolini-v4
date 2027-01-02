@@ -1689,7 +1689,7 @@ function getPrixFixeZone(depTxt,arrTxt,isTalento,_inverse){
   var isZaventem  = estAeroport && (a.indexOf('zaventem')!==-1 || /\bbru\b/i.test(a) || a.indexOf('brussels airport')!==-1 || a.indexOf('bruxelles national')!==-1 || a.indexOf('brussel nationaal')!==-1);
 
   if(isCarnieres&&isCharleroi)return isTalento?75:60;
-  if(isCarnieres&&isZaventem)return isTalento?120:95;
+  if(isCarnieres&&isZaventem)return isTalento?115:95;
   /* même prix dans l'autre sens (aéroport → Carnières / Morlanwelz) */
   return _inverse?null:getPrixFixeZone(arrTxt,depTxt,isTalento,true);
 }
